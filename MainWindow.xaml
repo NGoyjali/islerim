@@ -1,0 +1,494 @@
+<Window x:Class="TodoApp.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:local="clr-namespace:TodoApp"
+        xmlns:vm="clr-namespace:TodoApp.ViewModels"
+        xmlns:controls="clr-namespace:TodoApp.Controls"
+        xmlns:data="clr-namespace:TodoApp.Data"
+        Title="İşlərim" Width="1180" Height="780" MinWidth="900" MinHeight="560"
+        WindowStartupLocation="CenterScreen" Icon="app.ico"
+        Background="{DynamicResource Page}" Foreground="{DynamicResource Ink}"
+        FontFamily="Segoe UI Variable Text, Segoe UI" FontSize="14"
+        UseLayoutRounding="True" TextOptions.TextFormattingMode="Display">
+
+    <Window.Resources>
+        <DataTemplate DataType="{x:Type vm:DayGroup}">
+            <Button Style="{StaticResource DayHeader}" Command="{Binding ToggleCommand}" AutomationProperties.Name="{Binding Title}">
+                <StackPanel Orientation="Horizontal">
+                    <TextBlock x:Name="Arrow" Text="&#xE76C;" Style="{StaticResource ArrowIcon}" />
+                    <TextBlock x:Name="TitleText" Text="{Binding Title}" />
+                    <TextBlock Text="{Binding Count}" Foreground="{DynamicResource Muted}" FontWeight="Normal" Margin="8,0,0,0" />
+                </StackPanel>
+            </Button>
+            <DataTemplate.Triggers>
+                <DataTrigger Binding="{Binding IsExpanded}" Value="True">
+                    <Setter TargetName="Arrow" Property="Text" Value="&#xE70D;" />
+                </DataTrigger>
+                <DataTrigger Binding="{Binding IsOverdue}" Value="True">
+                    <Setter TargetName="TitleText" Property="Foreground" Value="{DynamicResource DangerText}" />
+                </DataTrigger>
+            </DataTemplate.Triggers>
+        </DataTemplate>
+
+        <DataTemplate DataType="{x:Type vm:TaskViewModel}">
+            <Grid Margin="0,0,0,8">
+                <Border Background="{DynamicResource Surface}" BorderBrush="{DynamicResource Line}" BorderThickness="1" CornerRadius="9" />
+                <Border x:Name="Card" Background="{Binding Color, Converter={StaticResource CardColor}}"
+                        BorderBrush="{Binding Color, Converter={StaticResource CardLine}}" BorderThickness="1" CornerRadius="9"
+                        Padding="8,8,10,8" Cursor="Hand" MouseLeftButtonUp="OnCardClick">
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
+                        </Grid.RowDefinitions>
+
+                        <Button x:Name="ExpandButton" Style="{StaticResource IconButton}" Content="&#xE76C;" FontSize="12" Width="30" Height="30"
+                                Margin="0,0,6,0" ToolTip="{Binding ExpandHint}" AutomationProperties.Name="{Binding ExpandHint}"
+                                Command="{Binding DataContext.ToggleItemCommand, RelativeSource={RelativeSource AncestorType=Window}}" CommandParameter="{Binding}" />
+
+                        <StackPanel Grid.Column="1" Margin="0,0,14,0" VerticalAlignment="Center">
+                            <Button x:Name="ProjectLink" Style="{StaticResource ButtonBase}" HorizontalAlignment="Left" Padding="0,0,0,2"
+                                    Background="Transparent" Foreground="{DynamicResource Muted}" FontSize="12"
+                                    ToolTip="Bu layihəni aç" AutomationProperties.Name="{Binding Project.Name}"
+                                    Command="{Binding DataContext.GoToProjectCommand, RelativeSource={RelativeSource AncestorType=Window}}" CommandParameter="{Binding}">
+                                <StackPanel Orientation="Horizontal">
+                                    <Ellipse Width="8" Height="8" Fill="{Binding Project.Color, Converter={StaticResource SolidColor}}" Margin="0,0,6,0" />
+                                    <TextBlock Text="{Binding Project.Name}" />
+                                </StackPanel>
+                            </Button>
+                            <TextBlock x:Name="TitleText" Text="{Binding Title}" FontSize="15" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+                        </StackPanel>
+
+                        <Button x:Name="CompleteButton" Grid.Column="2" Style="{StaticResource CompleteButton}" Content="Tamamlandı" VerticalAlignment="Top"
+                                ToolTip="İşi tamamlanmışlara keçir" Command="{Binding DataContext.CompleteCommand, RelativeSource={RelativeSource AncestorType=Window}}" CommandParameter="{Binding}" />
+                        <Button x:Name="ReopenButton" Grid.Column="2" Style="{StaticResource SecondaryButton}" Content="Geri qaytar" Padding="14,8"
+                                VerticalAlignment="Top" ToolTip="İşi yenidən görüləcəklərə qaytar" Visibility="Collapsed" Command="{Binding DataContext.ReopenCommand, RelativeSource={RelativeSource AncestorType=Window}}" CommandParameter="{Binding}" />
+
+                        <StackPanel x:Name="Details" Grid.Row="1" Grid.Column="1" Grid.ColumnSpan="2" Margin="0,2,0,6" Visibility="Collapsed">
+                            <TextBlock x:Name="DescriptionText" Text="{Binding Description}" TextWrapping="Wrap" Margin="0,2,0,2" />
+                            <TextBlock x:Name="DueText" Text="{Binding DueLabel}" FontWeight="SemiBold" FontSize="13" Margin="0,4,0,0" />
+                            <TextBlock x:Name="RepeatText" Text="{Binding RepeatLabel}" FontSize="13" Margin="0,4,0,0" />
+                            <TextBlock Text="{Binding DateText}" FontSize="12" Foreground="{DynamicResource Muted}" Margin="0,4,0,0" />
+                            <StackPanel Orientation="Horizontal" Margin="0,10,0,0">
+                                <Button Style="{StaticResource SecondaryButton}" Padding="12,6" FontWeight="Normal" Margin="0,0,8,0"
+                                        AutomationProperties.Name="İşi dəyiş" Command="{Binding DataContext.EditItemCommand, RelativeSource={RelativeSource AncestorType=Window}}" CommandParameter="{Binding}">
+                                    <StackPanel Orientation="Horizontal">
+                                        <TextBlock Text="&#xE70F;" Style="{StaticResource ButtonIcon}" />
+                                        <TextBlock Text="Dəyiş" />
+                                    </StackPanel>
+                                </Button>
+                                <Button Style="{StaticResource DeleteButton}" Padding="12,6" FontWeight="Normal" Margin="0,0,8,0"
+                                        AutomationProperties.Name="İşi sil" Command="{Binding DataContext.DeleteItemCommand, RelativeSource={RelativeSource AncestorType=Window}}" CommandParameter="{Binding}">
+                                    <StackPanel Orientation="Horizontal">
+                                        <TextBlock Text="&#xE74D;" Style="{StaticResource ButtonIcon}" />
+                                        <TextBlock Text="Sil" />
+                                    </StackPanel>
+                                </Button>
+                                <Button x:Name="StarButton" Style="{StaticResource SecondaryButton}" Padding="12,6" FontWeight="Normal"
+                                        AutomationProperties.Name="{Binding ImportantHint}" Command="{Binding DataContext.ToggleImportantCommand, RelativeSource={RelativeSource AncestorType=Window}}" CommandParameter="{Binding}">
+                                    <StackPanel Orientation="Horizontal">
+                                        <TextBlock x:Name="StarIcon" Text="&#xE734;" Style="{StaticResource ButtonIcon}" />
+                                        <TextBlock Text="{Binding ImportantHint}" />
+                                    </StackPanel>
+                                </Button>
+                            </StackPanel>
+                        </StackPanel>
+                    </Grid>
+                </Border>
+                <controls:RunningLine x:Name="OverdueLine" Stroke="{DynamicResource DangerText}" Visibility="Collapsed" />
+            </Grid>
+            <DataTemplate.Triggers>
+                <DataTrigger Binding="{Binding IsExpanded}" Value="True">
+                    <Setter TargetName="Details" Property="Visibility" Value="Visible" />
+                    <Setter TargetName="ExpandButton" Property="Content" Value="&#xE70D;" />
+                    <Setter TargetName="TitleText" Property="TextWrapping" Value="Wrap" />
+                </DataTrigger>
+                <DataTrigger Binding="{Binding Description}" Value="">
+                    <Setter TargetName="DescriptionText" Property="Visibility" Value="Collapsed" />
+                </DataTrigger>
+                <DataTrigger Binding="{Binding HasDue}" Value="False">
+                    <Setter TargetName="DueText" Property="Visibility" Value="Collapsed" />
+                </DataTrigger>
+                <DataTrigger Binding="{Binding HasRepeat}" Value="False">
+                    <Setter TargetName="RepeatText" Property="Visibility" Value="Collapsed" />
+                </DataTrigger>
+                <DataTrigger Binding="{Binding IsOverdue}" Value="True">
+                    <Setter TargetName="DueText" Property="Foreground" Value="{DynamicResource DangerText}" />
+                    <Setter TargetName="OverdueLine" Property="Visibility" Value="Visible" />
+                </DataTrigger>
+                <DataTrigger Binding="{Binding IsImportant}" Value="True">
+                    <Setter TargetName="StarIcon" Property="Text" Value="&#xE735;" />
+                    <Setter TargetName="StarIcon" Property="Foreground" Value="{DynamicResource Star}" />
+                </DataTrigger>
+                <DataTrigger Binding="{Binding IsDragging}" Value="True">
+                    <Setter TargetName="Card" Property="BorderBrush" Value="{DynamicResource Accent}" />
+                    <Setter TargetName="Card" Property="BorderThickness" Value="2" />
+                    <Setter TargetName="Card" Property="Padding" Value="7,7,9,7" />
+                </DataTrigger>
+                <DataTrigger Binding="{Binding DataContext.IsSearching, RelativeSource={RelativeSource AncestorType=Window}}" Value="False">
+                    <Setter TargetName="ProjectLink" Property="Visibility" Value="Collapsed" />
+                </DataTrigger>
+                <DataTrigger Binding="{Binding IsDone}" Value="True">
+                    <Setter TargetName="StarButton" Property="Visibility" Value="Collapsed" />
+                    <Setter TargetName="TitleText" Property="TextDecorations" Value="Strikethrough" />
+                    <Setter TargetName="TitleText" Property="Foreground" Value="{DynamicResource Muted}" />
+                    <Setter TargetName="DescriptionText" Property="Foreground" Value="{DynamicResource Muted}" />
+                    <Setter TargetName="CompleteButton" Property="Visibility" Value="Collapsed" />
+                    <Setter TargetName="ReopenButton" Property="Visibility" Value="Visible" />
+                </DataTrigger>
+            </DataTemplate.Triggers>
+        </DataTemplate>
+    </Window.Resources>
+
+    <Grid>
+        <Grid>
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="270" />
+                <ColumnDefinition />
+            </Grid.ColumnDefinitions>
+
+            <Border Background="{DynamicResource Surface}" BorderBrush="{DynamicResource Line}" BorderThickness="0,0,1,0">
+                <DockPanel Margin="14,20,14,16">
+                    <DockPanel DockPanel.Dock="Top" Margin="12,0,0,12">
+                        <ToggleButton x:Name="LookButton" DockPanel.Dock="Right" Style="{StaticResource OptionToggle}"
+                                      IsChecked="{Binding IsOpen, ElementName=LookPopup, Mode=TwoWay}"
+                                      AutomationProperties.Name="Görünüş" ToolTip="Tünd rejim və gözü yormayan rəng">
+                            <StackPanel Orientation="Horizontal">
+                                <TextBlock Text="&#xE706;" FontFamily="{StaticResource Icons}" FontSize="15" VerticalAlignment="Center" Margin="0,0,8,0" />
+                                <TextBlock Text="Görünüş" />
+                            </StackPanel>
+                        </ToggleButton>
+                        <Popup x:Name="LookPopup" PlacementTarget="{Binding ElementName=LookButton}" Placement="Bottom" StaysOpen="False"
+                               AllowsTransparency="True" PopupAnimation="Fade" VerticalOffset="4" DataContext="{x:Static local:Appearance.Current}">
+                            <Border x:Name="LookPanel" Style="{StaticResource PopupPanel}">
+                                <StackPanel>
+                                    <Grid>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition />
+                                            <ColumnDefinition Width="8" />
+                                            <ColumnDefinition />
+                                        </Grid.ColumnDefinitions>
+                                        <RadioButton GroupName="Look" Style="{StaticResource Choice}" Content="Açıq" IsChecked="{Binding IsLight}" />
+                                        <RadioButton Grid.Column="2" GroupName="Look" Style="{StaticResource Choice}" Content="Tünd" IsChecked="{Binding IsDark}" />
+                                    </Grid>
+                                    <TextBlock Text="Göz rahatlığı" FontWeight="SemiBold" Margin="0,16,0,4" />
+                                    <Slider Style="{StaticResource DimSlider}" Minimum="0" Maximum="100" SmallChange="5" LargeChange="10"
+                                            Value="{Binding Warmth}" AutomationProperties.Name="Göz rahatlığı" />
+                                    <TextBlock Text="Sağa çəkdikcə arxa plan isti, kağız kimi rəngə keçir və gözü az yorur." FontSize="12" Foreground="{DynamicResource Muted}"
+                                               TextWrapping="Wrap" Margin="0,4,0,0" />
+                                </StackPanel>
+                            </Border>
+                        </Popup>
+                        <TextBlock Text="Layihələr" FontSize="18" FontWeight="SemiBold" VerticalAlignment="Center" />
+                    </DockPanel>
+                    <Grid DockPanel.Dock="Top" Margin="0,0,0,12">
+                        <TextBox x:Name="SearchBox" Tag="Bütün işlərdə axtar" AutomationProperties.Name="Bütün işlərdə axtar" MaxLength="100"
+                                 Padding="10,8,38,8" Text="{Binding Search, UpdateSourceTrigger=PropertyChanged}">
+                            <TextBox.InputBindings>
+                                <KeyBinding Key="Escape" Command="{Binding ClearSearchCommand}" />
+                            </TextBox.InputBindings>
+                        </TextBox>
+                        <Button Style="{StaticResource IconButton}" Content="&#xE711;" FontSize="12" Width="28" Height="28" Margin="0,0,5,0"
+                                HorizontalAlignment="Right" ToolTip="Axtarışı bağla" AutomationProperties.Name="Axtarışı bağla"
+                                Command="{Binding ClearSearchCommand}"
+                                Visibility="{Binding IsSearching, Converter={StaticResource Visible}}" />
+                    </Grid>
+                    <StackPanel DockPanel.Dock="Bottom" Margin="0,12,0,0" DataContext="{Binding Update}">
+                        <Button Style="{StaticResource SecondaryButton}" Padding="4,8" FontWeight="Normal" Command="{Binding CheckCommand}"
+                                ToolTip="Yeni versiyanın çıxıb-çıxmadığına indi bax" AutomationProperties.Name="Yenilikləri yoxla"
+                                Visibility="{Binding CanCheck, Converter={StaticResource Visible}, FallbackValue=Collapsed}">
+                            <StackPanel Orientation="Horizontal">
+                                <TextBlock Text="&#xE72C;" Style="{StaticResource ButtonIcon}" />
+                                <TextBlock Text="Yenilikləri yoxla" />
+                            </StackPanel>
+                        </Button>
+                        <TextBlock Text="{Binding StatusText}" FontSize="12" Foreground="{DynamicResource Muted}"
+                                   HorizontalAlignment="Center" Margin="0,8,0,0" />
+                    </StackPanel>
+                    <Grid DockPanel.Dock="Bottom" Margin="0,8,0,0">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition />
+                            <ColumnDefinition Width="8" />
+                            <ColumnDefinition />
+                        </Grid.ColumnDefinitions>
+                        <Button Style="{StaticResource SecondaryButton}" Content="Nüsxə saxla" Padding="4,8" FontWeight="Normal"
+                                ToolTip="Bütün layihə və işləri bir faylda saxla" Command="{Binding ExportCommand}" IsEnabled="{Binding IsLoaded}" />
+                        <Button Grid.Column="2" Style="{StaticResource SecondaryButton}" Content="Nüsxə aç" Padding="4,8" FontWeight="Normal"
+                                ToolTip="Saxlanmış fayldakı işləri siyahıya əlavə et" Command="{Binding ImportCommand}" IsEnabled="{Binding IsLoaded}" />
+                    </Grid>
+                    <Button DockPanel.Dock="Bottom" Style="{StaticResource SecondaryButton}" Content="Yeni layihə"
+                            Margin="0,12,0,0" Command="{Binding AddProjectCommand}" IsEnabled="{Binding IsLoaded}" />
+                    <Border DockPanel.Dock="Bottom" Background="{DynamicResource AccentSoft}" CornerRadius="9" Padding="12,10" Margin="0,12,0,0"
+                            DataContext="{Binding Update}" Visibility="{Binding IsVisible, Converter={StaticResource Visible}, FallbackValue=Collapsed}">
+                        <StackPanel>
+                            <TextBlock Text="{Binding Message}" Foreground="{DynamicResource AccentText}" FontWeight="SemiBold" TextWrapping="Wrap" />
+                            <Button Style="{StaticResource PrimaryButton}" Content="{Binding ButtonText}" Command="{Binding InstallCommand}" Margin="0,8,0,0"
+                                    Visibility="{Binding HasButton, Converter={StaticResource Visible}, FallbackValue=Collapsed}" />
+                        </StackPanel>
+                    </Border>
+                    <ListBox x:Name="ProjectList" ItemsSource="{Binding Projects}" SelectedItem="{Binding SelectedProject}"
+                             ItemContainerStyle="{StaticResource ProjectItem}" Background="Transparent" BorderThickness="0" Padding="0"
+                             Foreground="{DynamicResource Ink}" AutomationProperties.Name="Layihələr"
+                             ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+                        <ListBox.ItemTemplate>
+                            <DataTemplate>
+                                <DockPanel>
+                                    <Ellipse Width="10" Height="10" Fill="{Binding Color, Converter={StaticResource SolidColor}}" Margin="0,0,10,0" />
+                                    <TextBlock x:Name="Count" DockPanel.Dock="Right" Text="{Binding OpenCount}" Margin="8,0,0,0"
+                                               Foreground="{DynamicResource Muted}" ToolTip="Görüləcək işlərin sayı" />
+                                    <TextBlock Text="{Binding Name}" ToolTip="{Binding Name}" TextTrimming="CharacterEllipsis" />
+                                </DockPanel>
+                                <DataTemplate.Triggers>
+                                    <DataTrigger Binding="{Binding OpenCount}" Value="0">
+                                        <Setter TargetName="Count" Property="Visibility" Value="Collapsed" />
+                                    </DataTrigger>
+                                </DataTemplate.Triggers>
+                            </DataTemplate>
+                        </ListBox.ItemTemplate>
+                    </ListBox>
+                </DockPanel>
+            </Border>
+
+            <StackPanel Grid.Column="1" VerticalAlignment="Center" HorizontalAlignment="Center" MaxWidth="360">
+                <StackPanel.Style>
+                    <Style TargetType="StackPanel">
+                        <Setter Property="Visibility" Value="Collapsed" />
+                        <Style.Triggers>
+                            <MultiDataTrigger>
+                                <MultiDataTrigger.Conditions>
+                                    <Condition Binding="{Binding IsLoaded}" Value="True" />
+                                    <Condition Binding="{Binding SelectedProject}" Value="{x:Null}" />
+                                    <Condition Binding="{Binding IsSearching}" Value="False" />
+                                </MultiDataTrigger.Conditions>
+                                <Setter Property="Visibility" Value="Visible" />
+                            </MultiDataTrigger>
+                        </Style.Triggers>
+                    </Style>
+                </StackPanel.Style>
+                <TextBlock Text="Hələ layihə yoxdur" FontSize="22" FontWeight="SemiBold" TextAlignment="Center" />
+                <TextBlock Text="Əvvəlcə layihə yaradın, sonra içinə görüləcək işləri yazın." Foreground="{DynamicResource Muted}"
+                           TextWrapping="Wrap" TextAlignment="Center" Margin="0,8,0,20" />
+                <Button Style="{StaticResource PrimaryButton}" Content="İlk layihəni yarat" HorizontalAlignment="Center"
+                        Command="{Binding AddProjectCommand}" />
+            </StackPanel>
+
+            <DockPanel Grid.Column="1" Margin="32,24,24,16" MaxWidth="900"
+                       Visibility="{Binding IsSearching, Converter={StaticResource Visible}}">
+                <TextBlock DockPanel.Dock="Top" Text="Axtarış" FontSize="26" FontWeight="SemiBold" />
+                <TextBlock DockPanel.Dock="Top" Text="{Binding SearchSummary}" Foreground="{DynamicResource Muted}" Margin="0,4,0,16" />
+                <ItemsControl Style="{StaticResource TaskList}" ItemsSource="{Binding SearchResults}" />
+            </DockPanel>
+
+            <Grid Grid.Column="1" Margin="32,24,24,16" MaxWidth="900">
+                <Grid.Style>
+                    <Style TargetType="Grid">
+                        <Style.Triggers>
+                            <DataTrigger Binding="{Binding SelectedProject}" Value="{x:Null}">
+                                <Setter Property="Visibility" Value="Collapsed" />
+                            </DataTrigger>
+                            <DataTrigger Binding="{Binding IsSearching}" Value="True">
+                                <Setter Property="Visibility" Value="Collapsed" />
+                            </DataTrigger>
+                        </Style.Triggers>
+                    </Style>
+                </Grid.Style>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition />
+                </Grid.RowDefinitions>
+
+                <DockPanel Margin="0,0,8,16">
+                    <DockPanel DockPanel.Dock="Bottom" Margin="0,8,0,0">
+                        <TextBlock DockPanel.Dock="Right" Text="{Binding SelectedProject.ProgressText}" Foreground="{DynamicResource Muted}"
+                                   Margin="14,0,0,0" />
+                        <ProgressBar Style="{StaticResource ProjectProgress}" controls:Motion.Progress="{Binding SelectedProject.Progress, FallbackValue=0}"
+                                     AutomationProperties.Name="Layihənin gedişi" />
+                    </DockPanel>
+                    <Button DockPanel.Dock="Right" Style="{StaticResource DeleteIconButton}" VerticalAlignment="Top"
+                            ToolTip="Layihəni sil" AutomationProperties.Name="Layihəni sil"
+                            Command="{Binding DeleteProjectCommand}" CommandParameter="{Binding SelectedProject}" />
+                    <Button DockPanel.Dock="Right" Style="{StaticResource IconButton}" Content="&#xE70F;" VerticalAlignment="Top"
+                            ToolTip="Layihənin adını və rəngini dəyiş" AutomationProperties.Name="Layihəni dəyiş"
+                            Command="{Binding EditProjectCommand}" CommandParameter="{Binding SelectedProject}" />
+                    <TextBlock Text="{Binding SelectedProject.Name}" ToolTip="{Binding SelectedProject.Name}" FontSize="26"
+                               FontWeight="SemiBold" TextTrimming="CharacterEllipsis" Margin="0,0,12,0" />
+                </DockPanel>
+
+                <Border Grid.Row="1" Background="{DynamicResource Surface}" BorderBrush="{DynamicResource Line}" BorderThickness="1" CornerRadius="9"
+                        Padding="18,16" Margin="0,0,8,16">
+                    <Grid>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
+                        </Grid.RowDefinitions>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <TextBox x:Name="NewTitleBox" Grid.ColumnSpan="2" Tag="İşin adı" AutomationProperties.Name="İşin adı" MaxLength="200"
+                                 Text="{Binding Draft.Title, UpdateSourceTrigger=PropertyChanged}">
+                            <TextBox.InputBindings>
+                                <KeyBinding Key="Enter" Command="{Binding AddItemCommand}" />
+                            </TextBox.InputBindings>
+                        </TextBox>
+                        <TextBox Grid.Row="1" Style="{StaticResource MultilineBox}" Tag="Açıqlama (istəyə bağlı)"
+                                 AutomationProperties.Name="Açıqlama" MinHeight="58" MaxHeight="100" Margin="0,10,0,10" Grid.ColumnSpan="2"
+                                 Text="{Binding Draft.Description, UpdateSourceTrigger=PropertyChanged}">
+                            <TextBox.InputBindings>
+                                <KeyBinding Key="Enter" Modifiers="Control" Command="{Binding AddItemCommand}" />
+                            </TextBox.InputBindings>
+                        </TextBox>
+                        <controls:TaskOptions Grid.Row="2" DataContext="{Binding Draft}" Margin="0,0,12,-8" />
+                        <Button Grid.Row="2" Grid.Column="1" Style="{StaticResource PrimaryButton}" Content="Əlavə et"
+                                VerticalAlignment="Bottom" Command="{Binding AddItemCommand}" IsEnabled="{Binding Draft.CanSave}" />
+                    </Grid>
+                </Border>
+
+                <DockPanel Grid.Row="2" Margin="0,0,8,12">
+                    <ToggleButton DockPanel.Dock="Right" Style="{StaticResource OptionToggle}" IsChecked="{Binding Filter.IsOpen}"
+                                  AutomationProperties.Name="Filtr" ToolTip="İşləri ada, açıqlamaya, günə və saata görə tapmaq">
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Text="&#xE71C;" FontFamily="{StaticResource Icons}" FontSize="15" VerticalAlignment="Center" Margin="0,0,8,0" />
+                            <TextBlock Text="{Binding Filter.Label}" />
+                        </StackPanel>
+                    </ToggleButton>
+                    <StackPanel Orientation="Horizontal">
+                    <RadioButton GroupName="Tabs" AutomationProperties.Name="Görüləcək">
+                        <RadioButton.Style>
+                            <Style TargetType="RadioButton" BasedOn="{StaticResource Tab}">
+                                <Setter Property="IsChecked" Value="True" />
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding ShowDone}" Value="True">
+                                        <Setter Property="IsChecked" Value="False" />
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </RadioButton.Style>
+                        <TextBlock><Run Text="Görüləcək" /> <Run Text="{Binding SelectedProject.OpenCount, Mode=OneWay}" /></TextBlock>
+                    </RadioButton>
+                    <RadioButton GroupName="Tabs" Style="{StaticResource Tab}" AutomationProperties.Name="Tamamlanmış"
+                                 IsChecked="{Binding ShowDone, Mode=TwoWay}">
+                        <TextBlock><Run Text="Tamamlanmış" /> <Run Text="{Binding SelectedProject.DoneCount, Mode=OneWay}" /></TextBlock>
+                    </RadioButton>
+                    </StackPanel>
+                </DockPanel>
+
+                <controls:TaskFilterBar Grid.Row="3" DataContext="{Binding Filter}" Margin="0,0,8,12"
+                                        Visibility="{Binding IsOpen, Converter={StaticResource Visible}}" />
+
+                <Grid Grid.Row="4">
+                    <Grid.Style>
+                        <Style TargetType="Grid">
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding ShowDone}" Value="True">
+                                    <Setter Property="Visibility" Value="Collapsed" />
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </Grid.Style>
+                    <ItemsControl x:Name="OpenList" Style="{StaticResource TaskList}" ItemsSource="{Binding Open.Rows}" />
+                    <Canvas x:Name="OpenGhosts" IsHitTestVisible="False" ClipToBounds="True" />
+                    <TextBlock Text="{Binding Open.EmptyText}" Style="{StaticResource EmptyText}" />
+                </Grid>
+
+                <Grid Grid.Row="4" Visibility="{Binding ShowDone, Converter={StaticResource Visible}}">
+                    <ItemsControl x:Name="DoneList" Style="{StaticResource TaskList}" ItemsSource="{Binding Done.Rows}" />
+                    <Canvas x:Name="DoneGhosts" IsHitTestVisible="False" ClipToBounds="True" />
+                    <TextBlock Text="{Binding Done.EmptyText}" Style="{StaticResource EmptyText}" />
+                </Grid>
+            </Grid>
+        </Grid>
+
+        <Grid x:Name="DialogLayer" Background="#80141A17" KeyboardNavigation.TabNavigation="Cycle"
+              KeyboardNavigation.ControlTabNavigation="Cycle" KeyboardNavigation.DirectionalNavigation="Contained">
+            <Grid.Style>
+                <Style TargetType="Grid">
+                    <Style.Triggers>
+                        <DataTrigger Binding="{Binding Dialog}" Value="{x:Null}">
+                            <Setter Property="Visibility" Value="Collapsed" />
+                        </DataTrigger>
+                    </Style.Triggers>
+                </Style>
+            </Grid.Style>
+            <Grid.InputBindings>
+                <KeyBinding Key="Escape" Command="{Binding CancelDialogCommand}" />
+            </Grid.InputBindings>
+            <Border Background="{DynamicResource Surface}" x:Name="DialogCard" CornerRadius="12" Padding="26,22" Width="500" VerticalAlignment="Center" HorizontalAlignment="Center">
+                <StackPanel>
+                    <TextBlock Text="{Binding Dialog.Heading}" FontSize="20" FontWeight="SemiBold" />
+                    <TextBlock Text="{Binding Dialog.Message}" TextWrapping="Wrap" Margin="0,10,0,0" Visibility="{Binding Dialog.HasMessage, Converter={StaticResource Visible}, FallbackValue=Collapsed}" />
+
+                    <StackPanel Margin="0,16,0,0" Visibility="{Binding Dialog.HasInput, Converter={StaticResource Visible}, FallbackValue=Collapsed}">
+                        <TextBlock Text="{Binding Dialog.NameLabel}" Margin="0,0,0,6" />
+                        <TextBox x:Name="DialogNameBox" MaxLength="{Binding Dialog.NameMaxLength, FallbackValue=200}"
+                                 AutomationProperties.Name="{Binding Dialog.NameLabel}"
+                                 Text="{Binding Dialog.Draft.Title, UpdateSourceTrigger=PropertyChanged}">
+                            <TextBox.InputBindings>
+                                <KeyBinding Key="Enter" Command="{Binding ConfirmDialogCommand}" />
+                            </TextBox.InputBindings>
+                        </TextBox>
+                    </StackPanel>
+
+                    <StackPanel Margin="0,14,0,0" Visibility="{Binding Dialog.IsTask, Converter={StaticResource Visible}, FallbackValue=Collapsed}">
+                        <TextBlock Text="Açıqlama" Margin="0,0,0,6" />
+                        <TextBox Style="{StaticResource MultilineBox}" Height="110" AutomationProperties.Name="Açıqlama (dəyişmə)"
+                                 Text="{Binding Dialog.Draft.Description, UpdateSourceTrigger=PropertyChanged}">
+                            <TextBox.InputBindings>
+                                <KeyBinding Key="Enter" Modifiers="Control" Command="{Binding ConfirmDialogCommand}" />
+                            </TextBox.InputBindings>
+                        </TextBox>
+                    </StackPanel>
+
+                    <controls:TaskOptions DataContext="{Binding Dialog.Draft}" Margin="0,14,0,-8"
+                                          Visibility="{Binding DataContext.Dialog.IsTask, RelativeSource={RelativeSource AncestorType=Window}, Converter={StaticResource Visible}, FallbackValue=Collapsed}" />
+
+                    <StackPanel Margin="0,14,0,0" Visibility="{Binding Dialog.IsProject, Converter={StaticResource Visible}, FallbackValue=Collapsed}">
+                        <TextBlock Text="Rəngi" Margin="0,0,0,4" />
+                        <ListBox Style="{StaticResource Swatches}" ItemsSource="{x:Static data:Palette.Colors}" Margin="-4,0,0,0"
+                                 SelectedValue="{Binding Dialog.Draft.Color, Mode=TwoWay}" AutomationProperties.Name="Layihənin rəngi" />
+                    </StackPanel>
+
+                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,22,0,0">
+                        <Button x:Name="DialogCancelButton" Style="{StaticResource SecondaryButton}" Content="Ləğv et"
+                                Command="{Binding CancelDialogCommand}"
+                                Visibility="{Binding Dialog.CanCancel, Converter={StaticResource Visible}, FallbackValue=Collapsed}" />
+                        <Button x:Name="DialogConfirmButton" Content="{Binding Dialog.ConfirmText}" Margin="10,0,0,0" Command="{Binding ConfirmDialogCommand}">
+                            <Button.Style>
+                                <Style TargetType="Button" BasedOn="{StaticResource PrimaryButton}">
+                                    <Style.Triggers>
+                                        <MultiDataTrigger>
+                                            <MultiDataTrigger.Conditions>
+                                                <Condition Binding="{Binding Dialog.HasInput}" Value="True" />
+                                                <Condition Binding="{Binding Dialog.Draft.CanSave}" Value="False" />
+                                            </MultiDataTrigger.Conditions>
+                                            <Setter Property="IsEnabled" Value="False" />
+                                        </MultiDataTrigger>
+                                        <DataTrigger Binding="{Binding Dialog.IsDanger}" Value="True">
+                                            <Setter Property="Background" Value="{DynamicResource Danger}" />
+                                        </DataTrigger>
+                                        <MultiDataTrigger>
+                                            <MultiDataTrigger.Conditions>
+                                                <Condition Binding="{Binding Dialog.IsDanger}" Value="True" />
+                                                <Condition Binding="{Binding IsMouseOver, RelativeSource={RelativeSource Self}}" Value="True" />
+                                            </MultiDataTrigger.Conditions>
+                                            <Setter Property="Background" Value="{DynamicResource DangerHover}" />
+                                        </MultiDataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </Button.Style>
+                        </Button>
+                    </StackPanel>
+                </StackPanel>
+            </Border>
+        </Grid>
+    </Grid>
+</Window>

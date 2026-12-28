@@ -1,0 +1,30 @@
+name: Yayim
+
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: write
+
+jobs:
+  yayim:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+      - name: Proqrami yig
+        shell: pwsh
+        run: ./Yig.ps1 -Versiya $env:GITHUB_REF_NAME.TrimStart('v') -Qovluq cixis
+      - name: Release yarat
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git fetch origin "+refs/tags/${env:GITHUB_REF_NAME}:refs/tags/${env:GITHUB_REF_NAME}" --force
+          git tag -l --format='%(contents:body)' $env:GITHUB_REF_NAME | Out-File izah.txt -Encoding utf8
+          gh release create $env:GITHUB_REF_NAME cixis/Islerim.zip cixis/surum.json --verify-tag --title "Islerim $($env:GITHUB_REF_NAME.TrimStart('v'))" --notes-file izah.txt
+          if ($LASTEXITCODE -ne 0) { exit 1 }

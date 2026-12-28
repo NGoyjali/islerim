@@ -1,2 +1,45 @@
-# islerim
-İşlərim - Windows üçün to-do proqramı
+# İşlərim
+
+Layihələrə bölünən sadə to-do proqramı (Windows 10/11, 64-bit).
+
+## İstifadə
+
+`Hazir\Islerim.exe` faylını istənilən kompüterə köçürün və iki dəfə klikləyin. Quraşdırma, login və internet lazım deyil.
+
+Hər kompüterin öz siyahısı var. Məlumatlar burada saxlanılır:
+
+`%LOCALAPPDATA%\Islerim\islerim.db`
+
+Exe-ni yenisi ilə əvəz edəndə işlər itmir. Ehtiyat nüsxə üçün proqramı bağlayıb `Islerim` qovluğunu bütövlükdə köçürün.
+
+Proqramdakı “Nüsxə saxla” düyməsi bütün işləri bir fayla yazır, “Nüsxə aç” isə həmin faylı istənilən kompüterdə siyahıya əlavə edir.
+
+Pəncərəni bağlayanda proqram saatın yanında açıq qalır ki, xatırlatmalar gəlsin. Tam bağlamaq üçün oradakı işarəyə sağ klikləyib “Proqramı tam bağla” seçin. Exe-ni yeniləməzdən əvvəl də belə bağlayın.
+
+Proqram bir dəfə açılandan sonra Windows ilə birlikdə özü, pəncərəsiz başlayır. Söndürmək üçün saatın yanındakı işarəyə sağ klikləyib “Windows ilə birlikdə açılsın” işarəsini götürün. Exe-nin yerini dəyişsəniz, onu yeni yerdən bir dəfə açın.
+
+“Görünüş” düyməsindən tünd rejim və gözü yormayan isti rəng seçilir. Hər kompüter öz seçimini yadda saxlayır.
+
+“Təkrar xatırlat” yazdığınız dəqiqədən bir, iş tamamlanana qədər bildiriş göndərir.
+
+İşlər günlərə bölünür: görüləcəklər son tarixə, tamamlanmışlar bitdiyi günə görə. Günün və ya işin üstünə klikləyəndə açılır və bağlanır. “Filtr” düyməsi işləri ada, açıqlamaya, günə və saata görə tapır.
+
+Yeni versiya ilk dəfə açılanda siyahının nüsxəsi `%LOCALAPPDATA%\Islerim\ehtiyat` qovluğuna yazılır, son 5 nüsxə saxlanılır. Geri qayıtmaq üçün proqramı tam bağlayın, `islerim.db-wal` və `islerim.db-shm` fayllarını silin, nüsxəni `islerim.db` adı ilə üstünə köçürün.
+
+## Yeni versiya yaymaq
+
+Proqram açılanda və hər 10 dəqiqədən bir GitHub Releases-də yeni versiyaya baxır. Repozitoriyanın adı `ToDoList.csproj` faylında `UpdateRepository` sətrində yazılır (məsələn, `ad/islerim`).
+
+```powershell
+.\Yayimla.ps1 -Versiya 1.6.4 -Yenilik "Nə dəyişdi"
+```
+
+Skript kodu və `v1.6.4` nişanını GitHub-a göndərir. GitHub proqramı özü yığır, `Islerim.zip` və `surum.json` fayllarını Release-ə qoyur. Sonra skript həmin faylları `Hazir\1.6.4` qovluğuna endirir. Faylları əl ilə yükləmək lazım deyil.
+
+## Verilənlər bazası dəyişəndə
+
+Verilənlər bazasının quruluşu dəyişəndə əvvəlcə miqrasiya əlavə edin:
+
+```powershell
+dotnet ef migrations add DeyisiklikAdi -o Data/Migrations
+```
