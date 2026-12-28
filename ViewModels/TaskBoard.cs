@@ -5,14 +5,18 @@ namespace TodoApp.ViewModels;
 public partial class TaskBoard : ObservableObject
 {
     private readonly bool _isDone;
+    private readonly string _noItemsText;
     private readonly TaskFilter _filter;
     private readonly List<TaskViewModel> _items = [];
     private readonly Dictionary<DateTime, DayGroup> _groups = [];
     private readonly Dictionary<DateTime, DayGroup> _filteredGroups = [];
     private DateTime _today = DateTime.Today;
 
-    public TaskBoard(bool isDone, TaskFilter filter)
+    public TaskBoard(bool isDone, TaskFilter filter, string? emptyText = null)
     {
+        _noItemsText = emptyText ?? (isDone
+            ? "Hələ tamamlanmış iş yoxdur."
+            : "Görüləcək iş yoxdur. Yuxarıda işin adını yazıb “Əlavə et” düyməsini basın.");
         _isDone = isDone;
         _filter = filter;
         filter.Changed += () =>
@@ -114,9 +118,7 @@ public partial class TaskBoard : ObservableObject
 
         Apply(rows);
         EmptyText =
-            _items.Count == 0 ? _isDone
-                ? "Hələ tamamlanmış iş yoxdur."
-                : "Görüləcək iş yoxdur. Yuxarıda işin adını yazıb “Əlavə et” düyməsini basın."
+            _items.Count == 0 ? _noItemsText
             : rows.Count == 0 ? "Filtrə uyğun iş tapılmadı."
             : "";
     }

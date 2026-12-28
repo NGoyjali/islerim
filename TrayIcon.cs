@@ -10,10 +10,11 @@ public sealed class TrayIcon : IDisposable
     private readonly Forms.NotifyIcon _icon;
     private int? _projectId;
 
-    public TrayIcon(Action<int?> open, Action exit)
+    public TrayIcon(Action<int?> open, Action quickAdd, bool hasHotKey, Action exit)
     {
         var menu = new Forms.ContextMenuStrip();
         menu.Items.Add("Aç", null, (_, _) => open(null));
+        menu.Items.Add(hasHotKey ? $"Sürətli əlavə ({HotKey.Name})" : "Sürətli əlavə", null, (_, _) => quickAdd());
         var autoStart = new Forms.ToolStripMenuItem("Windows ilə birlikdə açılsın") { Checked = AutoStart.IsEnabled };
         autoStart.Click += (_, _) =>
         {

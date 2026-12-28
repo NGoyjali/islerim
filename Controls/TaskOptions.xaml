@@ -1,6 +1,7 @@
 <UserControl x:Class="TodoApp.Controls.TaskOptions"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="clr-namespace:TodoApp.ViewModels"
              xmlns:data="clr-namespace:TodoApp.Data">
     <WrapPanel>
         <ToggleButton x:Name="DueButton" Style="{StaticResource OptionToggle}" Margin="0,0,8,8"
@@ -51,6 +52,27 @@
                                 Command="{Binding ClearDueCommand}" IsEnabled="{Binding HasDue}" />
                         <Button x:Name="DoneButton" DockPanel.Dock="Right" Style="{StaticResource PrimaryButton}" Content="Bağla" Padding="16,6" />
                     </DockPanel>
+                </StackPanel>
+            </Border>
+        </Popup>
+
+        <ToggleButton x:Name="RecurrenceButton" Style="{StaticResource OptionToggle}" Margin="0,0,8,8"
+                      IsChecked="{Binding IsOpen, ElementName=RecurrencePopup, Mode=TwoWay}"
+                      AutomationProperties.Name="Dövri iş" ToolTip="Tamamlayanda iş növbəti tarix üçün özü yenidən yaranır">
+            <StackPanel Orientation="Horizontal">
+                <TextBlock Text="&#xE895;" FontFamily="{StaticResource Icons}" FontSize="15" VerticalAlignment="Center" Margin="0,0,8,0" />
+                <TextBlock Text="{Binding RecurrenceLabel}" />
+            </StackPanel>
+        </ToggleButton>
+        <Popup x:Name="RecurrencePopup" PlacementTarget="{Binding ElementName=RecurrenceButton}" Placement="Bottom" StaysOpen="False"
+               AllowsTransparency="True" PopupAnimation="Fade" VerticalOffset="4">
+            <Border x:Name="RecurrencePanel" Style="{StaticResource PopupPanel}" Padding="8">
+                <StackPanel>
+                    <ListBox x:Name="RecurrenceList" ItemsSource="{x:Static vm:RecurrenceText.Choices}" SelectedValuePath="Value" DisplayMemberPath="Label"
+                             SelectedValue="{Binding Recurrence, Mode=TwoWay}" ItemContainerStyle="{StaticResource ChoiceItem}"
+                             Background="Transparent" BorderThickness="0" Padding="0" Foreground="{DynamicResource Ink}" />
+                    <TextBlock Text="Son tarixə görə təkrarlanır. Tarix seçilməyibsə, bu gündən başlayır." FontSize="12"
+                               Foreground="{DynamicResource Muted}" TextWrapping="Wrap" Margin="12,6,12,6" />
                 </StackPanel>
             </Border>
         </Popup>

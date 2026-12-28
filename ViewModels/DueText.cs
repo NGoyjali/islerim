@@ -26,6 +26,16 @@ public static class DueText
         return Math.Abs((day.Date - DateTime.Today).Days) <= 1 ? title : $"{title}, {day.ToString("dddd", Azerbaijani)}";
     }
 
+    public static string DayName(DateTime day) => day.ToString("dddd", Azerbaijani);
+
+    public static string ShortDate(DateTime day) => day.ToString("d MMMM", Azerbaijani);
+
+    public static string FullDay(DateTime day)
+    {
+        var text = day.ToString("dddd, d MMMM", Azerbaijani);
+        return char.ToUpper(text[0], Azerbaijani) + text[1..];
+    }
+
     public static bool IsOverdue(DateTime dueAt, bool hasTime) =>
         hasTime ? dueAt < DateTime.Now : dueAt.Date < DateTime.Today;
 

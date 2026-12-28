@@ -26,6 +26,8 @@ Proqram bir dəfə açılandan sonra Windows ilə birlikdə özü, pəncərəsiz
 
 Yeni versiya ilk dəfə açılanda siyahının nüsxəsi `%LOCALAPPDATA%\Islerim\ehtiyat` qovluğuna yazılır, son 5 nüsxə saxlanılır. Geri qayıtmaq üçün proqramı tam bağlayın, `islerim.db-wal` və `islerim.db-shm` fayllarını silin, nüsxəni `islerim.db` adı ilə üstünə köçürün.
 
+“Bu gün” səhifəsi bütün layihələrdən bu günün və gecikən işləri göstərir, “Həftəlik hesabat” isə tamamlananları. `Ctrl+Alt+N` istənilən proqramda yeni iş pəncərəsini açır. İşlərə qoşulan fayllar `%LOCALAPPDATA%\Islerim\fayllar` qovluğuna köçürülür, “Nüsxə saxla” faylına daxil olmur.
+
 ## Yeni versiya yaymaq
 
 Proqram açılanda və hər 10 dəqiqədən bir GitHub Releases-də yeni versiyaya baxır. Repozitoriyanın adı `ToDoList.csproj` faylında `UpdateRepository` sətrində yazılır (məsələn, `ad/islerim`).

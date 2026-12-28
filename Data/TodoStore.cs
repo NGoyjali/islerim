@@ -5,7 +5,17 @@ namespace TodoApp.Data;
 
 public record ProjectSummary(Project Project, int OpenCount, int DoneCount);
 
-public record TaskData(string Title, string Description, string Color, bool IsImportant, DateTime? DueAt, bool DueHasTime, int? RepeatMinutes);
+public record TaskData(
+    string Title,
+    string Description,
+    string Color,
+    bool IsImportant,
+    DateTime? DueAt,
+    bool DueHasTime,
+    int? RepeatMinutes,
+    Recurrence Recurrence = Recurrence.None);
+
+public record CompletedTask(int ProjectId, DateTime CompletedAt);
 
 public class TodoStore
 {
@@ -16,6 +26,8 @@ public class TodoStore
         Directory.CreateDirectory(TodoDbContext.FolderPath);
         SafetyCopy.CreateForNewVersion(db);
         db.Database.Migrate();
+        foreach (var id in db.Items.IgnoreQueryFilters().Where(i => i.DeletedAt != null).Select(i => i.Id).ToList())
+            Purge(db, id);
         return true;
     });
 
@@ -42,17 +54,37 @@ public class TodoStore
             .SetProperty(p => p.Name, name)
             .SetProperty(p => p.Color, color)));
 
-    public Task DeleteProjectAsync(int id) => RunAsync(db => db.Projects
-        .Where(p => p.Id == id)
-        .ExecuteDelete());
+    public Task DeleteProjectAsync(int id) => RunAsync(db =>
+    {
+        var itemIds = db.Items.IgnoreQueryFilters().Where(i => i.ProjectId == id).Select(i => i.Id).ToList();
+        db.Projects.Where(p => p.Id == id).ExecuteDelete();
+        itemIds.ForEach(FileStore.DeleteAll);
+        return true;
+    });
 
-    public Task<List<TodoItem>> GetItemsAsync(int projectId) => RunAsync(db => db.Items
-        .AsNoTracking()
+    public Task<List<TodoItem>> GetItemsAsync(int projectId) => RunAsync(db => FullItems(db)
         .Where(i => i.ProjectId == projectId)
         .ToList());
 
-    public Task<List<TodoItem>> GetAllItemsAsync() => RunAsync(db => db.Items
-        .AsNoTracking()
+    public Task<List<TodoItem>> GetAllItemsAsync() => RunAsync(db => FullItems(db).ToList());
+
+    public Task<TodoItem?> FindItemAsync(int id) => RunAsync(db => FullItems(db).SingleOrDefault(i => i.Id == id));
+
+    public Task<List<TodoItem>> GetTodayItemsAsync()
+    {
+        var tomorrow = DateTime.Today.AddDays(1);
+        return RunAsync(db => FullItems(db).Where(i => i.CompletedAt == null && i.DueAt < tomorrow).ToList());
+    }
+
+    public Task<int> CountTodayAsync()
+    {
+        var tomorrow = DateTime.Today.AddDays(1);
+        return RunAsync(db => db.Items.Count(i => i.CompletedAt == null && i.DueAt < tomorrow));
+    }
+
+    public Task<List<CompletedTask>> GetCompletedAsync(DateTime from, DateTime to) => RunAsync(db => db.Items
+        .Where(i => i.CompletedAt >= from && i.CompletedAt < to)
+        .Select(i => new CompletedTask(i.ProjectId, i.CompletedAt!.Value))
         .ToList());
 
     public Task<TodoItem> AddItemAsync(int projectId, TaskData data) => RunAsync(db =>
@@ -80,18 +112,78 @@ public class TodoStore
         .Where(i => i.Id == id)
         .ExecuteUpdate(s => s.SetProperty(i => i.IsImportant, isImportant)));
 
-    public Task SetCompletedAsync(int id, DateTime? completedAt) => RunAsync(db =>
+    public Task<TodoItem?> CompleteAsync(int id, DateTime completedAt) => RunAsync(db =>
+    {
+        var item = db.Items.Include(i => i.Steps).Single(i => i.Id == id);
+        item.CompletedAt = completedAt;
+        var next = item.TakeNextOccurrence();
+        if (next != null)
+            db.Items.Add(next);
+        db.SaveChanges();
+        return next;
+    });
+
+    public Task ReopenAsync(int id) => RunAsync(db =>
     {
         var item = db.Items.Single(i => i.Id == id);
-        item.CompletedAt = completedAt;
-        if (completedAt == null && (item.RemindAt == null || item.RemindAt <= DateTime.Now))
+        item.CompletedAt = null;
+        if (item.RemindAt == null || item.RemindAt <= DateTime.Now)
             item.ScheduleNextReminder();
         return db.SaveChanges();
     });
 
     public Task DeleteItemAsync(int id) => RunAsync(db => db.Items
         .Where(i => i.Id == id)
-        .ExecuteDelete());
+        .ExecuteUpdate(s => s.SetProperty(i => i.DeletedAt, DateTime.Now)));
+
+    public Task RestoreItemAsync(int id) => RunAsync(db => db.Items
+        .IgnoreQueryFilters()
+        .Where(i => i.Id == id)
+        .ExecuteUpdate(s => s.SetProperty(i => i.DeletedAt, (DateTime?)null)));
+
+    public Task PurgeItemAsync(int id) => RunAsync(db =>
+    {
+        Purge(db, id);
+        return true;
+    });
+
+    public Task SnoozeAsync(int id, TimeSpan delay)
+    {
+        var remindAt = DateTime.Now + delay;
+        return RunAsync(db => db.Items
+            .Where(i => i.Id == id && i.CompletedAt == null)
+            .ExecuteUpdate(s => s.SetProperty(i => i.RemindAt, remindAt)));
+    }
+
+    public Task<TaskStep> AddStepAsync(int itemId, string title) => RunAsync(db =>
+    {
+        var last = db.Steps.Where(s => s.ItemId == itemId).Max(s => (int?)s.SortOrder) ?? 0;
+        var step = new TaskStep { ItemId = itemId, Title = title, SortOrder = last + 1 };
+        db.Steps.Add(step);
+        db.SaveChanges();
+        return step;
+    });
+
+    public Task SetStepDoneAsync(int id, bool isDone) => RunAsync(db => db.Steps
+        .Where(s => s.Id == id)
+        .ExecuteUpdate(s => s.SetProperty(x => x.IsDone, isDone)));
+
+    public Task DeleteStepAsync(int id) => RunAsync(db => db.Steps.Where(s => s.Id == id).ExecuteDelete());
+
+    public Task<TaskFile> AddFileAsync(int itemId, string path) =>
+        RunAsync(db => SaveFile(db, FileStore.Copy(itemId, path)));
+
+    public Task<TaskFile> AddFileAsync(int itemId, string name, byte[] content) =>
+        RunAsync(db => SaveFile(db, FileStore.Write(itemId, name, content)));
+
+    public Task DeleteFileAsync(TaskFile file) => RunAsync(db =>
+    {
+        db.Files.Where(f => f.Id == file.Id).ExecuteDelete();
+        FileStore.Delete(file);
+        return true;
+    });
+
+    public Task<bool> HasFilesAsync() => RunAsync(db => db.Files.Any());
 
     public Task SaveOrderAsync(int projectId, IReadOnlyList<int> orderedIds) => RunAsync(db =>
     {
@@ -122,12 +214,15 @@ public class TodoStore
         var projects = db.Projects
             .AsNoTracking()
             .Include(p => p.Items)
+            .ThenInclude(i => i.Steps)
             .OrderBy(p => p.Id)
             .ToList()
             .Select(p => new BackupProject(p.Name, p.Color, p.CreatedAt, p.Items
                 .OrderBy(i => i.Id)
                 .Select(i => new BackupItem(i.Title, i.Description, i.Color, i.IsImportant, i.SortOrder,
-                    i.CreatedAt, i.CompletedAt, i.DueAt, i.DueHasTime, i.RepeatMinutes))
+                    i.CreatedAt, i.CompletedAt, i.DueAt, i.DueHasTime, i.RepeatMinutes,
+                    i.Recurrence, i.RecurrenceDay,
+                    i.Steps.OrderBy(s => s.SortOrder).Select(s => new BackupStep(s.Title, s.IsDone)).ToList()))
                 .ToList()))
             .ToList();
         Backup.Create(projects).Save(path);
@@ -167,7 +262,12 @@ public class TodoStore
                     IsImportant = entry.IsImportant,
                     SortOrder = entry.SortOrder,
                     CreatedAt = entry.CreatedAt,
-                    CompletedAt = entry.CompletedAt
+                    CompletedAt = entry.CompletedAt,
+                    Recurrence = entry.DueAt == null ? Recurrence.None : entry.Recurrence,
+                    RecurrenceDay = entry.RecurrenceDay,
+                    Steps = (entry.Steps ?? [])
+                        .Select((s, index) => new TaskStep { Title = s.Title, IsDone = s.IsDone, SortOrder = index + 1 })
+                        .ToList()
                 };
                 item.SetReminder(entry.DueAt, entry.DueHasTime,
                     entry.RepeatMinutes is >= 1 and <= TodoItem.MaxRepeatMinutes ? entry.RepeatMinutes : null);
@@ -179,6 +279,34 @@ public class TodoStore
         return added;
     });
 
+    private static IQueryable<TodoItem> FullItems(TodoDbContext db) => db.Items
+        .AsNoTracking()
+        .Include(i => i.Steps.OrderBy(s => s.SortOrder))
+        .Include(i => i.Files.OrderBy(f => f.Id))
+        .AsSplitQuery();
+
+    private static void Purge(TodoDbContext db, int id)
+    {
+        var deleted = db.Items.IgnoreQueryFilters().Where(i => i.Id == id && i.DeletedAt != null).ExecuteDelete();
+        if (deleted > 0)
+            FileStore.DeleteAll(id);
+    }
+
+    private static TaskFile SaveFile(TodoDbContext db, TaskFile file)
+    {
+        try
+        {
+            db.Files.Add(file);
+            db.SaveChanges();
+            return file;
+        }
+        catch
+        {
+            FileStore.Delete(file);
+            throw;
+        }
+    }
+
     private static void Apply(TodoItem item, TaskData data)
     {
         item.Title = data.Title;
@@ -186,6 +314,7 @@ public class TodoStore
         item.Color = data.Color;
         item.IsImportant = data.IsImportant;
         item.SetReminder(data.DueAt, data.DueHasTime, data.RepeatMinutes);
+        item.SetRecurrence(data.Recurrence);
     }
 
     private async Task<T> RunAsync<T>(Func<TodoDbContext, T> work)

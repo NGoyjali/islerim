@@ -15,6 +15,7 @@ public partial class App : Application
     private readonly TodoStore _store = new();
     private EventWaitHandle? _activateSignal;
     private TrayIcon? _tray;
+    private HotKey? _hotKey;
     private bool _isExiting;
 
     public App() => UseAzerbaijaniDates();
@@ -76,13 +77,25 @@ public partial class App : Application
             return;
         }
 
+        var quickAdd = new QuickAddWindow(viewModel);
+        void OpenQuickAdd()
+        {
+            if (viewModel.Projects.Count > 0)
+                quickAdd.Open();
+            else
+                window.BringToFront();
+        }
+
+        viewModel.QuickAddRequested = OpenQuickAdd;
+        var reminders = new ReminderWindow(new ReminderViewModel(viewModel, window.BringToFront));
+        _hotKey = new HotKey(window, OpenQuickAdd);
         _tray = new TrayIcon(projectId =>
         {
             window.BringToFront();
             if (projectId is { } id && viewModel.Dialog == null)
                 viewModel.OpenProject(id);
-        }, Exit);
-        StartReminders(viewModel);
+        }, OpenQuickAdd, _hotKey.IsRegistered, Exit);
+        StartReminders(viewModel, reminders);
         AutoStart.Apply();
         UpdateInstaller.CleanUp();
         await viewModel.Update.WatchAsync();
@@ -90,6 +103,7 @@ public partial class App : Application
 
     protected override void OnExit(ExitEventArgs e)
     {
+        _hotKey?.Dispose();
         _tray?.Dispose();
         base.OnExit(e);
     }
@@ -120,17 +134,21 @@ public partial class App : Application
         _tray.ShowHiddenHintOnce();
     }
 
-    private async void StartReminders(MainViewModel viewModel)
+    private async void StartReminders(MainViewModel viewModel, ReminderWindow window)
     {
         using var timer = new PeriodicTimer(TimeSpan.FromSeconds(15));
         do
         {
             try
             {
-                viewModel.RefreshDue();
+                await viewModel.RefreshDueAsync();
                 var items = await _store.TakeDueRemindersAsync();
-                if (items.Count > 0)
+                if (items.Count == 0)
+                    continue;
+                if (ScreenState.IsBusy())
                     _tray?.ShowReminder(items);
+                else
+                    window.ShowItems(items);
             }
             catch (Exception)
             {

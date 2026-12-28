@@ -24,7 +24,11 @@ public partial class TaskDraft : ObservableObject
     public partial bool IsImportant { get; set; }
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(HasDue), nameof(DueLabel), nameof(IsTimeWrong), nameof(CanSave))]
+    [NotifyPropertyChangedFor(nameof(HasRecurrence), nameof(RecurrenceLabel))]
+    public partial Recurrence Recurrence { get; set; }
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasDue), nameof(DueLabel), nameof(IsTimeWrong), nameof(CanSave), nameof(RecurrenceLabel))]
     public partial DateTime? DueDate { get; set; }
 
     [ObservableProperty]
@@ -68,7 +72,21 @@ public partial class TaskDraft : ObservableObject
             DueTime = time.ToString(@"hh\:mm");
     }
 
-    partial void OnDueDateChanged(DateTime? value) => _isAutoDate = _isSettingAutoDate;
+    public bool HasRecurrence => Recurrence != Recurrence.None;
+    public string RecurrenceLabel => HasRecurrence && DueDate is { } date ? RecurrenceText.Label(Recurrence, date) : "Dövri iş";
+
+    partial void OnRecurrenceChanged(Recurrence value)
+    {
+        if (value != Recurrence.None && DueDate == null)
+            DueDate = DateTime.Today;
+    }
+
+    partial void OnDueDateChanged(DateTime? value)
+    {
+        _isAutoDate = _isSettingAutoDate;
+        if (value == null)
+            Recurrence = Recurrence.None;
+    }
 
     partial void OnDueTimeChanged(string value)
     {
@@ -110,11 +128,12 @@ public partial class TaskDraft : ObservableObject
         IsImportant = item.IsImportant,
         DueDate = item.DueAt?.Date,
         DueTime = item is { DueAt: { } dueAt, DueHasTime: true } ? dueAt.ToString("HH\\:mm") : "",
-        RepeatText = item.RepeatMinutes?.ToString(CultureInfo.InvariantCulture) ?? ""
+        RepeatText = item.RepeatMinutes?.ToString(CultureInfo.InvariantCulture) ?? "",
+        Recurrence = item.Recurrence
     };
 
     public TaskData ToData() =>
-        new(Title.Trim(), Description.Trim(), Color, IsImportant, DueAt, Time != null, RepeatMinutes);
+        new(Title.Trim(), Description.Trim(), Color, IsImportant, DueAt, Time != null, RepeatMinutes, Recurrence);
 
     private static TimeSpan? ParseTime(string text) =>
         ClockText.Parse(text) is { } time ? new TimeSpan(time.Hour, time.Minute ?? 0, 0) : null;

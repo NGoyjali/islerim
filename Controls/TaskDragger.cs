@@ -10,6 +10,7 @@ namespace TodoApp.Controls;
 
 public class TaskDragger
 {
+    public const string DetailsName = "Details";
     private const double ScrollZone = 36;
     private const double ScrollStep = 12;
 
@@ -115,7 +116,7 @@ public class TaskDragger
              element is Visual && element != _list;
              element = VisualTreeHelper.GetParent(element))
         {
-            if (element is ButtonBase or ScrollBar)
+            if (element is ButtonBase or ScrollBar or FrameworkElement { Name: DetailsName })
                 return;
             if (element is ContentPresenter { Content: TaskViewModel item })
                 _pressed = item;

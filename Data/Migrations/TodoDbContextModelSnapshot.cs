@@ -41,6 +41,62 @@ namespace TodoApp.Data.Migrations
                     b.ToTable("Projects");
                 });
 
+            modelBuilder.Entity("TodoApp.Data.TaskFile", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<DateTime>("AddedAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("ItemId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(260)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("StoredFolder")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ItemId");
+
+                    b.ToTable("Files");
+                });
+
+            modelBuilder.Entity("TodoApp.Data.TaskStep", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<bool>("IsDone")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("ItemId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("SortOrder")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ItemId");
+
+                    b.ToTable("Steps");
+                });
+
             modelBuilder.Entity("TodoApp.Data.TodoItem", b =>
                 {
                     b.Property<int>("Id")
@@ -56,6 +112,9 @@ namespace TodoApp.Data.Migrations
                         .HasColumnType("TEXT");
 
                     b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime?>("DeletedAt")
                         .HasColumnType("TEXT");
 
                     b.Property<string>("Description")
@@ -75,6 +134,12 @@ namespace TodoApp.Data.Migrations
                     b.Property<int>("ProjectId")
                         .HasColumnType("INTEGER");
 
+                    b.Property<int>("Recurrence")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("RecurrenceDay")
+                        .HasColumnType("INTEGER");
+
                     b.Property<DateTime?>("RemindAt")
                         .HasColumnType("TEXT");
 
@@ -91,11 +156,31 @@ namespace TodoApp.Data.Migrations
 
                     b.HasKey("Id");
 
+                    b.HasIndex("DueAt");
+
                     b.HasIndex("RemindAt");
 
                     b.HasIndex("ProjectId", "CompletedAt");
 
                     b.ToTable("Items");
+                });
+
+            modelBuilder.Entity("TodoApp.Data.TaskFile", b =>
+                {
+                    b.HasOne("TodoApp.Data.TodoItem", null)
+                        .WithMany("Files")
+                        .HasForeignKey("ItemId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("TodoApp.Data.TaskStep", b =>
+                {
+                    b.HasOne("TodoApp.Data.TodoItem", null)
+                        .WithMany("Steps")
+                        .HasForeignKey("ItemId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("TodoApp.Data.TodoItem", b =>
@@ -112,6 +197,13 @@ namespace TodoApp.Data.Migrations
             modelBuilder.Entity("TodoApp.Data.Project", b =>
                 {
                     b.Navigation("Items");
+                });
+
+            modelBuilder.Entity("TodoApp.Data.TodoItem", b =>
+                {
+                    b.Navigation("Files");
+
+                    b.Navigation("Steps");
                 });
 #pragma warning restore 612, 618
         }

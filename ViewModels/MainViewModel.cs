@@ -1,14 +1,19 @@
 using System.Collections.ObjectModel;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
-using Microsoft.Win32;
 using TodoApp.Data;
 
 namespace TodoApp.ViewModels;
 
+public enum Page
+{
+    Project,
+    Today,
+    Report
+}
+
 public partial class MainViewModel : ObservableObject
 {
-    private const string BackupFilter = "İşlərim nüsxəsi (*.json)|*.json";
     private readonly TodoStore _store;
     private int _searchVersion;
     private int? _loadedProjectId;
@@ -19,10 +24,13 @@ public partial class MainViewModel : ObservableObject
         _store = store;
         Open = new TaskBoard(false, Filter);
         Done = new TaskBoard(true, Filter);
+        Today = new TaskBoard(false, new TaskFilter(), "Bu gün üçün iş yoxdur. Son tarixi bu gün olan və gecikən işlər burada görünür.");
+        Report = new ReportViewModel(store, id => Projects.FirstOrDefault(p => p.Id == id));
     }
 
     public ObservableCollection<ProjectViewModel> Projects { get; } = [];
     public UpdateViewModel? Update { get; set; }
+    public Action? QuickAddRequested { get; set; }
 
     public bool IsIdle =>
         Dialog == null && string.IsNullOrWhiteSpace(Draft.Title) && string.IsNullOrWhiteSpace(Draft.Description);
@@ -30,12 +38,20 @@ public partial class MainViewModel : ObservableObject
     public TaskFilter Filter { get; } = new();
     public TaskBoard Open { get; }
     public TaskBoard Done { get; }
+    public TaskBoard Today { get; }
+    public ReportViewModel Report { get; }
     public ObservableCollection<TaskViewModel> SearchResults { get; } = [];
 
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ShowWelcome))]
     public partial bool IsLoaded { get; set; }
 
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ShowProject), nameof(ShowToday), nameof(ShowReport), nameof(ShowWelcome), nameof(ShowsProjectNames))]
+    public partial Page Page { get; private set; }
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ShowProject), nameof(ShowWelcome))]
     public partial ProjectViewModel? SelectedProject { get; set; }
 
     [ObservableProperty]
@@ -48,18 +64,32 @@ public partial class MainViewModel : ObservableObject
     public partial string Search { get; set; } = "";
 
     [ObservableProperty]
-    public partial bool IsSearching { get; set; }
+    [NotifyPropertyChangedFor(nameof(ShowProject), nameof(ShowToday), nameof(ShowReport), nameof(ShowWelcome), nameof(ShowsProjectNames))]
+    public partial bool IsSearching { get; private set; }
 
     [ObservableProperty]
-    public partial string SearchSummary { get; set; } = "";
+    public partial string SearchSummary { get; private set; } = "";
+
+    [ObservableProperty]
+    public partial int TodayCount { get; private set; }
 
     [ObservableProperty]
     public partial DialogViewModel? Dialog { get; set; }
 
+    public bool ShowProject => !IsSearching && Page == Page.Project && SelectedProject != null;
+    public bool ShowToday => !IsSearching && Page == Page.Today;
+    public bool ShowReport => !IsSearching && Page == Page.Report;
+    public bool ShowWelcome => IsLoaded && !IsSearching && Page == Page.Project && SelectedProject == null;
+    public bool ShowsProjectNames => IsSearching || Page == Page.Today;
+    public string TodayTitle => DueText.FullDay(DateTime.Today);
+
     public async Task LoadAsync()
     {
         await _store.InitializeAsync();
-        await LoadProjectsAsync(null);
+        TodayCount = await _store.CountTodayAsync();
+        if (TodayCount > 0)
+            Page = Page.Today;
+        await LoadProjectsAsync();
         IsLoaded = true;
     }
 
@@ -70,32 +100,89 @@ public partial class MainViewModel : ObservableObject
         ShowDone = false;
     }
 
-    public void RefreshDue()
+    public async Task OpenTaskAsync(int projectId, int taskId)
+    {
+        if (Dialog != null)
+            return;
+
+        _revealId = taskId;
+        var isSameProject = !IsSearching && SelectedProject?.Id == projectId;
+        OpenProject(projectId);
+        if (isSameProject)
+            await ReloadPageAsync();
+    }
+
+    public async Task RefreshDueAsync()
     {
         Open.RefreshDue();
         Done.RefreshDue();
+        Today.RefreshDue();
         foreach (var item in SearchResults)
             item.RefreshDue();
+
+        var count = await _store.CountTodayAsync();
+        var isChanged = count != TodayCount;
+        TodayCount = count;
+        OnPropertyChanged(nameof(TodayTitle));
+        if (isChanged && ShowToday && count != Today.Items.Count)
+            await ReloadPageAsync();
     }
 
-    private async Task LoadProjectsAsync(int? selectedId)
+    [RelayCommand]
+    private Task ShowTodayPageAsync() => ShowPageAsync(Page.Today);
+
+    [RelayCommand]
+    private Task ShowReportPageAsync()
     {
+        Report.ResetWeek();
+        return ShowPageAsync(Page.Report);
+    }
+
+    private async Task ShowPageAsync(Page page)
+    {
+        Page = page;
+        SelectedProject = null;
+        Search = "";
+        await ReloadPageAsync();
+    }
+
+    private async Task LoadProjectsAsync()
+    {
+        var page = Page;
+        var selectedId = SelectedProject?.Id;
         var summaries = await _store.GetProjectsAsync();
         Projects.Clear();
         foreach (var summary in summaries)
             Projects.Add(new ProjectViewModel(summary.Project, summary.OpenCount, summary.DoneCount));
-        SelectedProject = Projects.FirstOrDefault(p => p.Id == selectedId) ?? Projects.FirstOrDefault();
+
+        if (page == Page.Project)
+            SelectedProject = Projects.FirstOrDefault(p => p.Id == selectedId) ?? Projects.FirstOrDefault();
+        else
+            await ReloadPageAsync();
+        await RefreshTodayCountAsync();
     }
+
+    private async Task RefreshTodayCountAsync() => TodayCount = await _store.CountTodayAsync();
 
     async partial void OnSelectedProjectChanged(ProjectViewModel? value)
     {
         ShowDone = false;
         Filter.Clear();
         Draft = new TaskDraft();
+        if (value != null)
+            Page = Page.Project;
+        else if (Page != Page.Project)
+        {
+            Open.Clear();
+            Done.Clear();
+            return;
+        }
+        Today.Clear();
+
         if (IsSearching)
             Search = "";
         else
-            await ReloadItemsAsync(value);
+            await ReloadPageAsync();
     }
 
     async partial void OnSearchChanged(string value)
@@ -109,7 +196,7 @@ public partial class MainViewModel : ObservableObject
             SearchResults.Clear();
             SearchSummary = "";
             if (wasSearching)
-                await ReloadItemsAsync(SelectedProject);
+                await ReloadPageAsync();
             return;
         }
 
@@ -123,7 +210,7 @@ public partial class MainViewModel : ObservableObject
 
         var projects = Projects.ToDictionary(p => p.Id);
         var found = items
-            .Where(i => projects.ContainsKey(i.ProjectId) && SearchText.Matches($"{i.Title}\n{i.Description}", words))
+            .Where(i => projects.ContainsKey(i.ProjectId) && SearchText.Matches(SearchableText(i), words))
             .OrderBy(i => i.CompletedAt != null)
             .ThenByDescending(i => i.IsImportant)
             .ThenBy(i => i.ProjectId)
@@ -137,7 +224,29 @@ public partial class MainViewModel : ObservableObject
         SearchSummary = found.Count == 0 ? "Heç nə tapılmadı. Başqa söz yazın." : $"{found.Count} iş tapıldı";
     }
 
-    private async Task ReloadItemsAsync(ProjectViewModel? project)
+    private static string SearchableText(TodoItem item) =>
+        string.Join('\n', item.Steps.Select(s => s.Title).Prepend(item.Description).Prepend(item.Title));
+
+    private Task ReloadPageAsync() => Page switch
+    {
+        Page.Today => ReloadTodayAsync(),
+        Page.Report => Report.LoadAsync(),
+        _ => ReloadProjectAsync(SelectedProject)
+    };
+
+    private async Task ReloadTodayAsync()
+    {
+        var items = await _store.GetTodayItemsAsync();
+        if (Page != Page.Today)
+            return;
+
+        var projects = Projects.ToDictionary(p => p.Id);
+        Today.Load(
+            items.Where(i => projects.ContainsKey(i.ProjectId)).Select(i => new TaskViewModel(i, projects[i.ProjectId])),
+            true);
+    }
+
+    private async Task ReloadProjectAsync(ProjectViewModel? project)
     {
         Open.Clear();
         Done.Clear();
@@ -165,289 +274,17 @@ public partial class MainViewModel : ObservableObject
             return;
 
         Filter.Clear();
+        ShowDone = item.IsDone;
         item.IsExpanded = true;
         (item.IsDone ? Done : Open).Reveal(item);
     }
 
-    [RelayCommand(AllowConcurrentExecutions = true)]
-    private async Task AddItemAsync()
-    {
-        if (SelectedProject is not { } project || !Draft.CanSave)
-            return;
-
-        var draft = Draft;
-        Draft = new TaskDraft();
-
-        TodoItem item;
-        try
-        {
-            item = await _store.AddItemAsync(project.Id, draft.ToData());
-        }
-        catch
-        {
-            if (SelectedProject == project)
-                Draft = draft;
-            throw;
-        }
-
-        if (SelectedProject != project)
-        {
-            project.OpenCount++;
-            return;
-        }
-
-        ShowDone = false;
-        if (Open.Items.Any(i => i.Id == item.Id))
-            return;
-
-        var task = new TaskViewModel(item, project);
-        if (!Filter.Matches(task))
-            Filter.Clear();
-        Open.Add(task);
-        Open.Reveal(task);
-        project.OpenCount++;
-    }
-
-    [RelayCommand(AllowConcurrentExecutions = true)]
-    private async Task CompleteAsync(TaskViewModel item)
-    {
-        if (item.IsDone)
-            return;
-
-        item.CompletedAt = DateTime.Now;
-        item.Project.OpenCount--;
-        item.Project.DoneCount++;
-        item.IsExpanded = false;
-        if (Open.Remove(item))
-            Done.Add(item);
-        await SaveOrReloadAsync(_store.SetCompletedAsync(item.Id, item.CompletedAt));
-    }
-
-    [RelayCommand(AllowConcurrentExecutions = true)]
-    private async Task ReopenAsync(TaskViewModel item)
-    {
-        if (!item.IsDone)
-            return;
-
-        item.CompletedAt = null;
-        item.Project.DoneCount--;
-        item.Project.OpenCount++;
-        item.IsExpanded = false;
-        if (Done.Remove(item))
-            Open.Add(item);
-        await SaveOrReloadAsync(_store.SetCompletedAsync(item.Id, null));
-    }
-
-    [RelayCommand(AllowConcurrentExecutions = true)]
-    private async Task ToggleImportantAsync(TaskViewModel item)
-    {
-        item.IsImportant = !item.IsImportant;
-        Open.Sync();
-        await SaveOrReloadAsync(_store.SetImportantAsync(item.Id, item.IsImportant));
-    }
-
-    public async Task SaveOrderAsync()
-    {
-        if (SelectedProject is not { } project)
-            return;
-
-        await SaveOrReloadAsync(_store.SaveOrderAsync(project.Id, Open.CommitRowOrder()));
-    }
-
-    private async Task SaveOrReloadAsync(Task save)
-    {
-        try
-        {
-            await save;
-        }
-        catch
-        {
-            Search = "";
-            await LoadProjectsAsync(SelectedProject?.Id);
-            throw;
-        }
-    }
-
     [RelayCommand]
-    private void ToggleItem(TaskViewModel item)
-    {
-        Open.Rows.AnnounceResize();
-        Done.Rows.AnnounceResize();
-        item.IsExpanded = !item.IsExpanded;
-    }
+    private void OpenQuickAdd() => QuickAddRequested?.Invoke();
 
     [RelayCommand]
     private void ClearSearch() => Search = "";
 
     [RelayCommand]
-    private void GoToProject(TaskViewModel item)
-    {
-        var isDone = item.IsDone;
-        _revealId = item.Id;
-        OpenProject(item.Project.Id);
-        ShowDone = isDone;
-    }
-
-    [RelayCommand]
-    private void AddProject() => Dialog = new DialogViewModel
-    {
-        Kind = DialogKind.Project,
-        Heading = "Yeni layihə",
-        ConfirmText = "Yarat",
-        Draft = new TaskDraft { Color = Palette.Colors[Projects.Count % Palette.Colors.Count].Hex },
-        OnConfirm = async draft =>
-        {
-            var project = new ProjectViewModel(await _store.AddProjectAsync(draft.Title.Trim(), draft.Color));
-            Projects.Add(project);
-            SelectedProject = project;
-        }
-    };
-
-    [RelayCommand]
-    private void EditProject(ProjectViewModel project) => Dialog = new DialogViewModel
-    {
-        Kind = DialogKind.Project,
-        Heading = "Layihəni dəyiş",
-        ConfirmText = "Yadda saxla",
-        Draft = new TaskDraft { Title = project.Name, Color = project.Color },
-        OnConfirm = async draft =>
-        {
-            var name = draft.Title.Trim();
-            await _store.UpdateProjectAsync(project.Id, name, draft.Color);
-            project.Name = name;
-            project.Color = draft.Color;
-        }
-    };
-
-    [RelayCommand]
-    private void DeleteProject(ProjectViewModel project) => Dialog = new DialogViewModel
-    {
-        Kind = DialogKind.Danger,
-        Heading = "Layihə silinsin?",
-        Message = $"“{project.Name}” layihəsi və içindəki {project.OpenCount + project.DoneCount} iş həmişəlik silinəcək. Bunu geri qaytarmaq olmur.",
-        ConfirmText = "Layihəni sil",
-        OnConfirm = async _ =>
-        {
-            await _store.DeleteProjectAsync(project.Id);
-            var index = Projects.IndexOf(project);
-            Projects.Remove(project);
-            SelectedProject = Projects.ElementAtOrDefault(Math.Min(index, Projects.Count - 1));
-        }
-    };
-
-    [RelayCommand]
-    private void EditItem(TaskViewModel item) => Dialog = new DialogViewModel
-    {
-        Kind = DialogKind.Task,
-        Heading = "İşi dəyiş",
-        ConfirmText = "Yadda saxla",
-        Draft = TaskDraft.From(item),
-        OnConfirm = async draft =>
-        {
-            var data = draft.ToData();
-            await _store.UpdateItemAsync(item.Id, data);
-            item.Apply(data);
-            Open.Sync();
-            Done.Sync();
-        }
-    };
-
-    [RelayCommand]
-    private void DeleteItem(TaskViewModel item) => Dialog = new DialogViewModel
-    {
-        Kind = DialogKind.Danger,
-        Heading = "İş silinsin?",
-        Message = $"“{item.Title}” həmişəlik silinəcək. Bunu geri qaytarmaq olmur.",
-        ConfirmText = "İşi sil",
-        OnConfirm = async _ =>
-        {
-            await _store.DeleteItemAsync(item.Id);
-            Open.Remove(item);
-            Done.Remove(item);
-            SearchResults.Remove(item);
-            if (item.IsDone)
-                item.Project.DoneCount--;
-            else
-                item.Project.OpenCount--;
-        }
-    };
-
-    [RelayCommand]
-    private async Task ExportAsync()
-    {
-        var picker = new SaveFileDialog
-        {
-            Title = "Nüsxəni harada saxlayaq?",
-            Filter = BackupFilter,
-            DefaultExt = ".json",
-            FileName = $"Islerim {DateTime.Now:yyyy-MM-dd}"
-        };
-        if (picker.ShowDialog() != true)
-            return;
-
-        await _store.ExportAsync(picker.FileName);
-        Dialog = new DialogViewModel
-        {
-            Kind = DialogKind.Info,
-            Heading = "Nüsxə saxlanıldı",
-            Message = $"Bütün layihələr və işlər bu fayldadır:\n{picker.FileName}"
-        };
-    }
-
-    [RelayCommand]
-    private void Import()
-    {
-        var picker = new OpenFileDialog { Title = "Nüsxə faylını seçin", Filter = BackupFilter };
-        if (picker.ShowDialog() == true)
-            ShowImport(picker.FileName);
-    }
-
-    public void ShowImport(string path)
-    {
-        if (Backup.TryRead(path) is not { } backup)
-        {
-            Dialog = new DialogViewModel
-            {
-                Kind = DialogKind.Info,
-                Heading = "Fayl açılmadı",
-                Message = "Bu fayl İşlərim proqramının nüsxəsi deyil və ya zədələnib. Siyahınıza heç nə əlavə edilmədi."
-            };
-            return;
-        }
-
-        Dialog = new DialogViewModel
-        {
-            Kind = DialogKind.Confirm,
-            Heading = "Nüsxədəki işlər əlavə edilsin?",
-            Message = $"Faylda {backup.Projects.Count} layihə və {backup.Projects.Sum(p => p.Items.Count)} iş var. "
-                + "İndiki işləriniz silinmir, yalnız siyahıda olmayanlar əlavə edilir.",
-            ConfirmText = "Əlavə et",
-            OnConfirm = async _ =>
-            {
-                var added = await _store.ImportAsync(backup);
-                Search = "";
-                await LoadProjectsAsync(SelectedProject?.Id);
-                Dialog = new DialogViewModel
-                {
-                    Kind = DialogKind.Info,
-                    Heading = "Hazırdır",
-                    Message = added == 0 ? "Fayldakı işlərin hamısı siyahınızda var idi." : $"{added} iş əlavə edildi."
-                };
-            }
-        };
-    }
-
-    [RelayCommand]
-    private async Task ConfirmDialogAsync()
-    {
-        if (Dialog is not { } dialog || dialog.HasInput && !dialog.Draft.CanSave)
-            return;
-
-        await dialog.OnConfirm(dialog.Draft);
-        if (Dialog == dialog)
-            Dialog = null;
-    }
-
-    [RelayCommand]
-    private void CancelDialog() => Dialog = null;
+    private Task GoToProjectAsync(TaskViewModel item) => OpenTaskAsync(item.Project.Id, item.Id);
 }

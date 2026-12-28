@@ -1,5 +1,6 @@
 using System.Windows;
 using System.Windows.Input;
+using System.Windows.Media;
 using System.Windows.Threading;
 using TodoApp.Controls;
 using TodoApp.ViewModels;
@@ -20,6 +21,7 @@ public partial class MainWindow : Window
                 return;
             _ = new ListAnimator(OpenList, OpenGhosts, viewModel.Open.Rows);
             _ = new ListAnimator(DoneList, DoneGhosts, viewModel.Done.Rows);
+            _ = new ListAnimator(TodayList, TodayGhosts, viewModel.Today.Rows);
         };
         PreviewKeyDown += (_, e) =>
         {
@@ -30,6 +32,16 @@ public partial class MainWindow : Window
         };
         LookPopup.Closed += (_, _) => Appearance.Current.Save();
         ProjectList.PreviewMouseLeftButtonUp += (_, _) => ((MainViewModel)DataContext).ClearSearchCommand.Execute(null);
+        ToastPanel.IsVisibleChanged += (_, e) =>
+        {
+            if ((bool)e.NewValue)
+                Motion.FadeIn(ToastPanel);
+        };
+        ReportPage.IsVisibleChanged += (_, e) =>
+        {
+            if ((bool)e.NewValue)
+                Motion.FadeIn(ReportPage, 220);
+        };
         DialogLayer.IsVisibleChanged += (_, e) =>
         {
             if ((bool)e.NewValue)
@@ -51,6 +63,14 @@ public partial class MainWindow : Window
 
     private void OnCardClick(object sender, MouseButtonEventArgs e)
     {
+        for (var element = e.OriginalSource as DependencyObject;
+             element is Visual && element != sender;
+             element = VisualTreeHelper.GetParent(element))
+        {
+            if (element is FrameworkElement { Name: TaskDragger.DetailsName })
+                return;
+        }
+
         if (((FrameworkElement)sender).DataContext is TaskViewModel item)
             ((MainViewModel)DataContext).ToggleItemCommand.Execute(item);
     }
@@ -59,7 +79,8 @@ public partial class MainWindow : Window
     {
         if (!dialogOpened)
         {
-            NewTitleBox.Focus();
+            if (NewTitleBox.IsVisible)
+                NewTitleBox.Focus();
             return;
         }
 

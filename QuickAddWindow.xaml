@@ -1,0 +1,56 @@
+<Window x:Class="TodoApp.QuickAddWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:controls="clr-namespace:TodoApp.Controls"
+        Title="Sürətli əlavə" Width="620" SizeToContent="Height" WindowStyle="None" ResizeMode="NoResize" AllowsTransparency="True"
+        Background="Transparent" Foreground="{DynamicResource Ink}" Topmost="True" ShowInTaskbar="False"
+        FontFamily="Segoe UI Variable Text, Segoe UI" FontSize="14" UseLayoutRounding="True" TextOptions.TextFormattingMode="Display">
+    <Window.InputBindings>
+        <KeyBinding Key="Escape" Command="{Binding CloseCommand}" />
+    </Window.InputBindings>
+    <Border x:Name="Panel" Background="{DynamicResource Surface}" BorderBrush="{DynamicResource FieldLine}" BorderThickness="1" CornerRadius="12" Padding="18,14">
+        <StackPanel>
+            <DockPanel Margin="0,0,0,10">
+                <Button DockPanel.Dock="Right" Style="{StaticResource IconButton}" Content="&#xE711;" FontSize="12" Width="30" Height="30"
+                        ToolTip="Bağla (Esc)" AutomationProperties.Name="Sürətli əlavəni bağla" Command="{Binding CloseCommand}" />
+                <TextBlock Text="Yeni iş" FontSize="16" FontWeight="SemiBold" VerticalAlignment="Center" />
+            </DockPanel>
+            <TextBox x:Name="TitleBox" Tag="Nə etmək lazımdır?" MaxLength="200" AutomationProperties.Name="Yeni işin adı"
+                     Text="{Binding Draft.Title, UpdateSourceTrigger=PropertyChanged}">
+                <TextBox.InputBindings>
+                    <KeyBinding Key="Enter" Command="{Binding AddCommand}" />
+                </TextBox.InputBindings>
+            </TextBox>
+            <controls:TaskOptions DataContext="{Binding Draft}" Margin="0,10,0,0" />
+            <DockPanel Margin="0,4,0,0">
+                <Button DockPanel.Dock="Right" Style="{StaticResource PrimaryButton}" Content="Əlavə et" Command="{Binding AddCommand}"
+                        IsEnabled="{Binding Draft.CanSave}" />
+                <TextBlock Text="Layihə:" VerticalAlignment="Center" Margin="0,0,10,0" />
+                <ToggleButton x:Name="ProjectButton" Style="{StaticResource OptionToggle}" HorizontalAlignment="Left" MaxWidth="340"
+                              IsChecked="{Binding IsOpen, ElementName=ProjectPopup, Mode=TwoWay}" AutomationProperties.Name="Layihəni seç">
+                    <StackPanel Orientation="Horizontal">
+                        <Ellipse Width="10" Height="10" Fill="{Binding Project.Color, Converter={StaticResource SolidColor}}" Margin="0,0,8,0" />
+                        <TextBlock Text="{Binding Project.Name}" TextTrimming="CharacterEllipsis" MaxWidth="280" />
+                    </StackPanel>
+                </ToggleButton>
+            </DockPanel>
+            <Popup x:Name="ProjectPopup" PlacementTarget="{Binding ElementName=ProjectButton}" Placement="Bottom" StaysOpen="False"
+                   AllowsTransparency="True" PopupAnimation="Fade" VerticalOffset="4">
+                <Border Style="{StaticResource PopupPanel}" Padding="8">
+                    <ListBox x:Name="ProjectList" ItemsSource="{Binding Projects}" SelectedItem="{Binding Project}" MaxHeight="260"
+                             ItemContainerStyle="{StaticResource ProjectItem}" Background="Transparent" BorderThickness="0" Padding="0"
+                             Foreground="{DynamicResource Ink}" ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+                        <ListBox.ItemTemplate>
+                            <DataTemplate>
+                                <DockPanel>
+                                    <Ellipse Width="10" Height="10" Fill="{Binding Color, Converter={StaticResource SolidColor}}" Margin="0,0,10,0" />
+                                    <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis" />
+                                </DockPanel>
+                            </DataTemplate>
+                        </ListBox.ItemTemplate>
+                    </ListBox>
+                </Border>
+            </Popup>
+        </StackPanel>
+    </Border>
+</Window>

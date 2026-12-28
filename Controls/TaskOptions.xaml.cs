@@ -27,6 +27,7 @@ public partial class TaskOptions : UserControl
             RepeatBox.SelectAll();
         };
 
+        RecurrenceList.PreviewMouseLeftButtonUp += (_, _) => Dispatcher.BeginInvoke(() => RecurrencePopup.IsOpen = false);
         CloseWithKeys(DuePopup, DoneButton);
         CloseWithKeys(RepeatPopup, RepeatDoneButton);
     }
