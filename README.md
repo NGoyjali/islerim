@@ -32,6 +32,8 @@ Yeni versiya ilk dəfə açılanda siyahının nüsxəsi `%LOCALAPPDATA%\Islerim
 
 “Bu gün” səhifəsi bütün layihələrdən bu günün və gecikən işləri göstərir, “Həftəlik hesabat” isə tamamlananları. `Ctrl+Alt+N` istənilən proqramda yeni iş pəncərəsini açır. İşlərə qoşulan fayllar `%LOCALAPPDATA%\Islerim\fayllar` qovluğuna köçürülür, “Nüsxə saxla” menyusundakı ZIP nüsxəsinə daxil edilir. JSON seçsəniz, yalnız işlər və layihələr saxlanılır. “Nüsxə aç” hər iki formatı oxuyur və yalnız siyahıda olmayan işləri əlavə edir. Əlavələrdə məxfi məlumat ola bilər, ZIP faylını etibarlı yerdə saxlayın.
 
+“7 günlük plan” bu gündən başlayaraq bütün layihələrin açıq işlərini göstərir. İşə klikləyərək onu layihədə açın və ya başqa günə sürüşdürün. Saat dəyişmir, xatırlatma yeni tarixə uyğun qurulur.
+
 ## Yeni versiya yaymaq
 
 Proqram açılanda və hər 10 dəqiqədən bir GitHub Releases-də yeni versiyaya baxır. Repozitoriyanın adı `ToDoList.csproj` faylında `UpdateRepository` sətrində yazılır (məsələn, `ad/islerim`).

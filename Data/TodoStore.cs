@@ -71,6 +71,25 @@ public class TodoStore
 
     public Task<TodoItem?> FindItemAsync(int id) => RunAsync(db => FullItems(db).SingleOrDefault(i => i.Id == id));
 
+    public Task<List<TodoItem>> GetWeekAsync(DateTime start)
+    {
+        var end = start.AddDays(7);
+        return RunAsync(db => db.Items.AsNoTracking()
+            .Where(i => i.CompletedAt == null && i.DueAt >= start && i.DueAt < end)
+            .OrderBy(i => i.DueAt).ThenBy(i => i.SortOrder).ThenBy(i => i.Id).ToList());
+    }
+
+    public Task MoveToDayAsync(int id, DateTime day) => RunAsync(db =>
+    {
+        var item = db.Items.SingleOrDefault(i => i.Id == id && i.CompletedAt == null);
+        if (item?.DueAt is not { } due || day.Date == due.Date)
+            return false;
+        item.SetReminder(day.Date + due.TimeOfDay, item.DueHasTime, item.RepeatMinutes);
+        item.SetRecurrence(item.Recurrence);
+        db.SaveChanges();
+        return true;
+    });
+
     public Task<List<TodoItem>> GetTodayItemsAsync()
     {
         var tomorrow = DateTime.Today.AddDays(1);

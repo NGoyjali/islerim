@@ -9,6 +9,46 @@ namespace TodoApp;
 
 public partial class MainWindow : Window
 {
+    private Point _weekStart;
+    private TaskViewModel? _draggedTask;
+
+    private void StartWeekDrag(object sender, MouseButtonEventArgs e) => _weekStart = e.GetPosition(this);
+
+    private void MoveWeekDrag(object sender, MouseEventArgs e)
+    {
+        if (sender is not FrameworkElement { IsMouseCaptured: true, DataContext: TaskViewModel task } row
+            || e.LeftButton != MouseButtonState.Pressed)
+            return;
+        var delta = e.GetPosition(this) - _weekStart;
+        if (Math.Abs(delta.X) < SystemParameters.MinimumHorizontalDragDistance
+            && Math.Abs(delta.Y) < SystemParameters.MinimumVerticalDragDistance)
+            return;
+        row.ReleaseMouseCapture();
+        _draggedTask = task;
+        try
+        {
+            DragDrop.DoDragDrop(row, new DataObject("Islerim.WeekTask", task.Id), DragDropEffects.Move);
+        }
+        finally
+        {
+            _draggedTask = null;
+        }
+    }
+
+    private void DragOverDay(object sender, DragEventArgs e)
+    {
+        e.Effects = _draggedTask != null ? DragDropEffects.Move : DragDropEffects.None;
+        e.Handled = true;
+    }
+
+    private async void DropOnDay(object sender, DragEventArgs e)
+    {
+        e.Handled = true;
+        if (sender is FrameworkElement { DataContext: WeekDay day } && DataContext is MainViewModel main
+            && _draggedTask is { } task)
+            await main.MoveToDayAsync(task, day);
+    }
+
     public TaskDragger Dragger { get; }
 
     public MainWindow()

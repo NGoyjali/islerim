@@ -300,6 +300,13 @@
                             <TextBlock Text="{DynamicResource T.nav.today}" />
                         </DockPanel>
                     </RadioButton>
+                    <RadioButton DockPanel.Dock="Top" GroupName="Pages" Style="{StaticResource NavItem}" IsChecked="{Binding ShowWeek, Mode=OneWay}"
+                                 Command="{Binding ShowWeekPageCommand}" AutomationProperties.Name="{DynamicResource T.nav.week}">
+                        <DockPanel>
+                            <TextBlock Text="&#xE787;" Style="{StaticResource ButtonIcon}" />
+                            <TextBlock Text="{DynamicResource T.nav.week}" />
+                        </DockPanel>
+                    </RadioButton>
                     <RadioButton DockPanel.Dock="Top" GroupName="Pages" Style="{StaticResource NavItem}" IsChecked="{Binding ShowReport, Mode=OneWay}"
                                  Command="{Binding ShowReportPageCommand}" AutomationProperties.Name="{DynamicResource T.nav.report}">
                         <DockPanel>
@@ -392,6 +399,53 @@
                     <Canvas x:Name="TodayGhosts" IsHitTestVisible="False" ClipToBounds="True" />
                     <TextBlock Text="{Binding Today.EmptyText}" Style="{StaticResource EmptyText}" />
                 </Grid>
+            </DockPanel>
+
+            <DockPanel Grid.Column="1" Margin="32,24,24,16" MaxWidth="900" Visibility="{Binding ShowWeek, Converter={StaticResource Visible}}">
+                <TextBlock DockPanel.Dock="Top" Text="{DynamicResource T.nav.week}" FontSize="26" FontWeight="SemiBold" />
+                <TextBlock DockPanel.Dock="Top" Text="{DynamicResource T.week.hint}" Foreground="{DynamicResource Muted}" Margin="0,4,0,12" TextWrapping="Wrap" />
+                <ScrollViewer VerticalScrollBarVisibility="Auto">
+                    <ItemsControl ItemsSource="{Binding WeekDays}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <Border Padding="12,8" Margin="0,0,8,6" CornerRadius="8" AllowDrop="True" Drop="DropOnDay" DragOver="DragOverDay">
+                                    <Border.Style>
+                                        <Style TargetType="Border">
+                                            <Setter Property="Background" Value="{DynamicResource Surface}" />
+                                            <Style.Triggers>
+                                                <Trigger Property="IsMouseOver" Value="True">
+                                                    <Setter Property="Background" Value="{DynamicResource AccentSoft}" />
+                                                </Trigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </Border.Style>
+                                    <StackPanel>
+                                        <DockPanel>
+                                            <TextBlock DockPanel.Dock="Right" Text="{Binding Tasks.Count}" Foreground="{DynamicResource Muted}" />
+                                            <TextBlock Text="{Binding Label}" FontWeight="SemiBold" />
+                                        </DockPanel>
+                                        <TextBlock Text="{DynamicResource T.week.empty}" Foreground="{DynamicResource Muted}" Visibility="{Binding IsEmpty, Converter={StaticResource Visible}}" />
+                                        <ItemsControl ItemsSource="{Binding Tasks}">
+                                            <ItemsControl.ItemTemplate>
+                                                <DataTemplate>
+                                                    <Button Style="{StaticResource SecondaryButton}" Margin="0,5,0,0" Padding="10,6" HorizontalContentAlignment="Stretch"
+                                                            PreviewMouseLeftButtonDown="StartWeekDrag" PreviewMouseMove="MoveWeekDrag"
+                                                            Command="{Binding DataContext.GoToProjectCommand, RelativeSource={RelativeSource AncestorType=Window}}" CommandParameter="{Binding}">
+                                                        <DockPanel>
+                                                            <TextBlock DockPanel.Dock="Right" Text="{Binding Project.Name}" MaxWidth="140" TextTrimming="CharacterEllipsis" Foreground="{DynamicResource Muted}" />
+                                                            <TextBlock Text="{Binding DueAt, StringFormat=HH:mm}" Margin="0,0,10,0" Visibility="{Binding DueHasTime, Converter={StaticResource Visible}}" />
+                                                            <TextBlock Text="{Binding Title}" TextWrapping="Wrap" Margin="0,0,10,0" />
+                                                        </DockPanel>
+                                                    </Button>
+                                                </DataTemplate>
+                                            </ItemsControl.ItemTemplate>
+                                        </ItemsControl>
+                                    </StackPanel>
+                                </Border>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </ScrollViewer>
             </DockPanel>
 
             <ScrollViewer x:Name="ReportPage" Grid.Column="1" VerticalScrollBarVisibility="Auto" Focusable="False"

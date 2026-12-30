@@ -44,6 +44,8 @@ public partial class MainViewModel
         var item = await _store.AddItemAsync(project.Id, draft.ToData());
         project.OpenCount++;
         await RefreshTodayCountAsync();
+        if (ShowWeek)
+            await ReloadWeekAsync();
         if (Boards.Any(b => b.Items.Any(i => i.Id == item.Id)))
             return;
 
@@ -311,6 +313,8 @@ public partial class MainViewModel
             item = new TaskViewModel(stored, project);
         if (item != null)
             await CompleteAsync(item);
+        if (ShowWeek)
+            await ReloadWeekAsync();
     }
 
     public Task SnoozeAsync(int id, int minutes) => _store.SnoozeAsync(id, TimeSpan.FromMinutes(minutes));
