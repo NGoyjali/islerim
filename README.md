@@ -24,6 +24,8 @@ Proqram Azərbaycan, İngilis və Rus dillərindədir. Dil yuxarıdakı qlobus d
 
 “Təkrar xatırlat” yazdığınız dəqiqədən bir, iş tamamlanana qədər bildiriş göndərir.
 
+Bildirişdə “10 dəqiqə sonra” düyməsinin yanındakı oxu seçərək xatırlatmanı 30 dəqiqə, 1 saat və ya sabah saat 09:00-a qədər təxirə sala bilərsiniz. İşin son tarixi və təkrar intervalı dəyişmir.
+
 İşlər günlərə bölünür: görüləcəklər son tarixə, tamamlanmışlar bitdiyi günə görə. Günün və ya işin üstünə klikləyəndə açılır və bağlanır. “Filtr” düyməsi işləri ada, açıqlamaya, günə və saata görə tapır.
 
 Yeni versiya ilk dəfə açılanda siyahının nüsxəsi `%LOCALAPPDATA%\Islerim\ehtiyat` qovluğuna yazılır, son 5 nüsxə saxlanılır. Geri qayıtmaq üçün proqramı tam bağlayın, `islerim.db-wal` və `islerim.db-shm` fayllarını silin, nüsxəni `islerim.db` adı ilə üstünə köçürün.

@@ -18,14 +18,26 @@
                             <StackPanel Margin="0,0,0,14">
                                 <TextBlock Text="{Binding Title}" FontWeight="SemiBold" TextWrapping="Wrap" MaxHeight="60" TextTrimming="CharacterEllipsis" />
                                 <TextBlock Text="{Binding Reason}" FontSize="12" Foreground="{DynamicResource Muted}" Margin="0,2,0,8" />
-                                <StackPanel Orientation="Horizontal">
+                                <WrapPanel>
                                     <Button Style="{StaticResource PrimaryButton}" Content="{DynamicResource T.task.complete}" Padding="12,6" Margin="0,0,8,0"
                                             Command="{Binding DataContext.CompleteCommand, RelativeSource={RelativeSource AncestorType=Window}}" CommandParameter="{Binding}" />
-                                    <Button Style="{StaticResource SecondaryButton}" Content="{DynamicResource T.reminder.snooze}" Padding="12,6" FontWeight="Normal" Margin="0,0,8,0"
-                                            Command="{Binding DataContext.SnoozeCommand, RelativeSource={RelativeSource AncestorType=Window}}" CommandParameter="{Binding}" />
+                                    <StackPanel Orientation="Horizontal" Margin="0,0,8,0">
+                                        <Button Style="{StaticResource SecondaryButton}" Content="{DynamicResource T.reminder.snooze}" Padding="12,6" FontWeight="Normal" Margin="0,0,4,0"
+                                                Command="{Binding DataContext.SnoozeCommand, RelativeSource={RelativeSource AncestorType=Window}}" CommandParameter="{Binding}" />
+                                        <ToggleButton x:Name="MoreTimes" Style="{StaticResource OptionToggle}" FontFamily="Segoe MDL2 Assets" FontSize="11" Content="&#xE70D;"
+                                                      ToolTip="{DynamicResource T.reminder.more}" AutomationProperties.Name="{DynamicResource T.reminder.more}" />
+                                    </StackPanel>
                                     <Button Style="{StaticResource SecondaryButton}" Content="{DynamicResource T.reminder.open}" Padding="12,6" FontWeight="Normal" ToolTip="{DynamicResource T.reminder.openHint}"
                                             Command="{Binding DataContext.OpenCommand, RelativeSource={RelativeSource AncestorType=Window}}" CommandParameter="{Binding}" />
-                                </StackPanel>
+                                </WrapPanel>
+                                <WrapPanel Visibility="{Binding IsChecked, ElementName=MoreTimes, Converter={StaticResource Visible}}">
+                                    <Button Style="{StaticResource SecondaryButton}" Content="{DynamicResource T.reminder.halfHour}" Padding="8,6" FontWeight="Normal" Margin="0,6,4,0"
+                                            Command="{Binding DataContext.SnoozeHalfHourCommand, RelativeSource={RelativeSource AncestorType=Window}}" CommandParameter="{Binding}" />
+                                    <Button Style="{StaticResource SecondaryButton}" Content="{DynamicResource T.reminder.hour}" Padding="8,6" FontWeight="Normal" Margin="0,6,4,0"
+                                            Command="{Binding DataContext.SnoozeHourCommand, RelativeSource={RelativeSource AncestorType=Window}}" CommandParameter="{Binding}" />
+                                    <Button Style="{StaticResource SecondaryButton}" Content="{DynamicResource T.reminder.tomorrow}" Padding="8,6" FontWeight="Normal" Margin="0,6,4,0"
+                                            Command="{Binding DataContext.SnoozeTomorrowCommand, RelativeSource={RelativeSource AncestorType=Window}}" CommandParameter="{Binding}" />
+                                </WrapPanel>
                             </StackPanel>
                         </DataTemplate>
                     </ItemsControl.ItemTemplate>

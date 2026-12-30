@@ -50,6 +50,17 @@ try
     if ((await store.GetAllItemsAsync()).Single().RemindAt != future)
         throw new Exception("Legacy reminder not scheduled");
 
+    // An absolute snooze must survive a backup without moving the deadline.
+    var current = (await store.GetAllItemsAsync()).Single();
+    var tomorrow = DateTime.Today.AddDays(1).AddHours(9);
+    await store.SnoozeUntilAsync(current.Id, tomorrow);
+    await store.ExportAsync(path);
+    await store.DeleteProjectAsync(current.ProjectId);
+    await store.ImportAsync(Backup.TryRead(path)!);
+    var snoozed = (await store.GetAllItemsAsync()).Single();
+    if (snoozed.RemindAt != tomorrow || snoozed.DueAt != future)
+        throw new Exception("Absolute snooze or deadline changed during restore");
+
     Console.WriteLine("Backup reminder tests passed.");
 }
 finally
