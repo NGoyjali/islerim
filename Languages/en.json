@@ -1,4 +1,5 @@
 {
+  "backup.full": "Full backup with attachments",
   "app.name": "My Tasks",
   "nav.today": "Today",
   "nav.todayHint": "Today's and overdue tasks from all projects",

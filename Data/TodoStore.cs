@@ -1,4 +1,5 @@
 using System.IO;
+using System.IO.Compression;
 using Microsoft.EntityFrameworkCore;
 
 namespace TodoApp.Data;
@@ -212,27 +213,36 @@ public class TodoStore
 
     public Task ExportAsync(string path) => RunAsync(db =>
     {
-        var projects = db.Projects
-            .AsNoTracking()
+        var archive = Backup.IsArchive(path);
+        var query = db.Projects.AsNoTracking();
+        if (archive)
+            query = query.Include(p => p.Items).ThenInclude(i => i.Files);
+        var sources = query.AsSplitQuery()
             .Include(p => p.Items)
             .ThenInclude(i => i.Steps)
             .OrderBy(p => p.Id)
-            .ToList()
-            .Select(p => new BackupProject(p.Name, p.Color, p.CreatedAt, p.Items
+            .ToList();
+        var projects = sources.Select(p => new BackupProject(p.Name, p.Color, p.CreatedAt, p.Items
                 .OrderBy(i => i.Id)
                 .Select(i => new BackupItem(i.Title, i.Description, i.Color, i.IsImportant, i.SortOrder,
                     i.CreatedAt, i.CompletedAt, i.DueAt, i.DueHasTime, i.RepeatMinutes,
                     i.Recurrence, i.RecurrenceDay,
                     i.Steps.OrderBy(s => s.SortOrder).Select(s => new BackupStep(s.Title, s.IsDone)).ToList(),
-                    i.RemindAt))
+                    i.RemindAt, archive ? i.Files.OrderBy(f => f.Id)
+                        .Select(f => new BackupFile(f.Name, Guid.Parse(f.StoredFolder), f.AddedAt)).ToList() : null))
                 .ToList()))
             .ToList();
-        Backup.Create(projects).Save(path);
+        var backup = Backup.Create(projects);
+        if (archive)
+            backup.SaveArchive(path, sources.SelectMany(p => p.Items).SelectMany(i => i.Files));
+        else
+            backup.Save(path);
         return true;
     });
 
     public Task<int> ImportAsync(Backup backup) => RunAsync(db =>
     {
+        var pending = new List<(TodoItem Item, BackupFile File)>();
         var added = 0;
         var projects = db.Projects.Include(p => p.Items).OrderBy(p => p.Id).ToList();
         foreach (var source in backup.Projects)
@@ -276,12 +286,51 @@ public class TodoStore
                 if (entry.RemindAt is { } remindAt)
                     item.RemindAt = remindAt;
                 project.Items.Add(item);
+                foreach (var file in entry.Files ?? [])
+                    pending.Add((item, file));
                 added++;
             }
         }
-        db.SaveChanges();
+        if (pending.Count == 0)
+            db.SaveChanges();
+        else
+            RestoreFiles(db, backup.ArchivePath!, pending);
         return added;
     });
+
+    private static void RestoreFiles(TodoDbContext db, string path, List<(TodoItem Item, BackupFile File)> pending)
+    {
+        using var zip = ZipFile.OpenRead(path);
+        using var transaction = db.Database.BeginTransaction();
+        var written = new List<TaskFile>();
+        try
+        {
+            db.SaveChanges(); // Assign local task IDs before creating the attachment folders.
+            foreach (var (item, file) in pending)
+            {
+                var entry = zip.GetEntry($"files/{file.Key:N}");
+                if (entry is not { Length: <= FileStore.MaxSize })
+                    throw new InvalidDataException(file.Name);
+                using var stream = entry.Open();
+                var bytes = new byte[entry.Length];
+                stream.ReadExactly(bytes);
+                if (stream.ReadByte() != -1)
+                    throw new InvalidDataException(file.Name);
+                var restored = FileStore.Write(item.Id, file.Name, bytes);
+                written.Add(restored);
+                restored.AddedAt = file.AddedAt;
+                db.Files.Add(restored);
+            }
+            db.SaveChanges();
+            transaction.Commit();
+        }
+        catch
+        {
+            foreach (var file in written)
+                FileStore.Delete(file);
+            throw;
+        }
+    }
 
     private static IQueryable<TodoItem> FullItems(TodoDbContext db) => db.Items
         .AsNoTracking()

@@ -7,7 +7,8 @@ namespace TodoApp.ViewModels;
 
 public partial class MainViewModel
 {
-    private static string BackupFilter => $"{Texts.Get("backup.fileType").Replace('|', ' ')} (*.json)|*.json";
+    private static string BackupFilter =>
+        $"{Texts.Get("backup.full").Replace('|', ' ')} (*.zip)|*.zip|{Texts.Get("backup.fileType").Replace('|', ' ')} (*.json)|*.json";
 
     [RelayCommand]
     private async Task ExportAsync()
@@ -16,7 +17,7 @@ public partial class MainViewModel
         {
             Title = Texts.Get("backup.where"),
             Filter = BackupFilter,
-            DefaultExt = ".json",
+            DefaultExt = ".zip",
             FileName = $"Islerim {DateTime.Now:yyyy-MM-dd}"
         };
         if (picker.ShowDialog() != true)
@@ -28,14 +29,14 @@ public partial class MainViewModel
             Kind = DialogKind.Info,
             Heading = Texts.Get("backup.saved"),
             Message = $"{Texts.Get("backup.savedMessage")}\n{picker.FileName}"
-                + (await _store.HasFilesAsync() ? $"\n\n{Texts.Get("backup.withoutFiles")}" : "")
+                + (!Backup.IsArchive(picker.FileName) && await _store.HasFilesAsync() ? $"\n\n{Texts.Get("backup.withoutFiles")}" : "")
         };
     }
 
     [RelayCommand]
     private void Import()
     {
-        var picker = new OpenFileDialog { Title = Texts.Get("backup.pick"), Filter = BackupFilter };
+        var picker = new OpenFileDialog { Title = Texts.Get("backup.pick"), Filter = "*.zip, *.json|*.zip;*.json" };
         if (picker.ShowDialog() == true)
             ShowImport(picker.FileName);
     }
