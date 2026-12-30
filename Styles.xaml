@@ -559,4 +559,18 @@
             </Setter.Value>
         </Setter>
     </Style>
+    <DataTemplate x:Key="TaskSuggestionTemplate">
+        <CheckBox IsChecked="{Binding UseSuggestion}" Foreground="{DynamicResource Ink}" Margin="0,6,0,0">
+            <CheckBox.Style>
+                <Style TargetType="CheckBox">
+                    <Style.Triggers>
+                        <DataTrigger Binding="{Binding Suggestion}" Value="{x:Null}">
+                            <Setter Property="Visibility" Value="Collapsed" />
+                        </DataTrigger>
+                    </Style.Triggers>
+                </Style>
+            </CheckBox.Style>
+            <TextBlock Text="{Binding Suggestion.Label}" TextTrimming="CharacterEllipsis" />
+        </CheckBox>
+    </DataTemplate>
 </ResourceDictionary>

@@ -21,6 +21,7 @@
                     <KeyBinding Key="Enter" Command="{Binding AddCommand}" />
                 </TextBox.InputBindings>
             </TextBox>
+            <ContentControl Content="{Binding Draft}" ContentTemplate="{StaticResource TaskSuggestionTemplate}" />
             <controls:TaskOptions DataContext="{Binding Draft}" Margin="0,10,0,0" />
             <DockPanel Margin="0,4,0,0">
                 <Button DockPanel.Dock="Right" Style="{StaticResource PrimaryButton}" Content="{DynamicResource T.task.add}" Command="{Binding AddCommand}"

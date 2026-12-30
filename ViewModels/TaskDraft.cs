@@ -13,6 +13,7 @@ public partial class TaskDraft : ObservableObject
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(CanSave))]
+    [NotifyPropertyChangedFor(nameof(Suggestion))]
     public partial string Title { get; set; } = "";
 
     [ObservableProperty]
@@ -30,15 +31,31 @@ public partial class TaskDraft : ObservableObject
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(HasDue), nameof(DueLabel), nameof(IsTimeWrong), nameof(CanSave), nameof(RecurrenceLabel))]
+    [NotifyPropertyChangedFor(nameof(Suggestion))]
     public partial DateTime? DueDate { get; set; }
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(DueLabel), nameof(IsTimeWrong), nameof(CanSave))]
+    [NotifyPropertyChangedFor(nameof(Suggestion))]
     public partial string DueTime { get; set; } = "";
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(HasRepeat), nameof(RepeatLabel), nameof(IsRepeatWrong), nameof(CanSave))]
     public partial string RepeatText { get; set; } = "";
+
+    [ObservableProperty]
+    public partial bool UseSuggestion { get; set; } = true;
+
+    public TaskSuggestion? Suggestion => HasDue || !string.IsNullOrWhiteSpace(DueTime)
+        ? null : TaskSuggestion.Parse(Title, DateTime.Today);
+
+    public TaskData ToNewTask()
+    {
+        var data = ToData();
+        return UseSuggestion && Suggestion is { } suggestion
+            ? data with { Title = suggestion.Title, DueAt = suggestion.Due, DueHasTime = suggestion.HasTime }
+            : data;
+    }
 
     public bool CanSave => !string.IsNullOrWhiteSpace(Title) && !IsTimeWrong && !IsRepeatWrong;
 
@@ -123,6 +140,7 @@ public partial class TaskDraft : ObservableObject
 
     public void Retranslate()
     {
+        OnPropertyChanged(nameof(Suggestion));
         OnPropertyChanged(nameof(DueLabel));
         OnPropertyChanged(nameof(RepeatLabel));
         OnPropertyChanged(nameof(RecurrenceLabel));

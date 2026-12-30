@@ -41,7 +41,7 @@ public partial class MainViewModel
 
     public async Task AddTaskAsync(ProjectViewModel project, TaskDraft draft)
     {
-        var item = await _store.AddItemAsync(project.Id, draft.ToData());
+        var item = await _store.AddItemAsync(project.Id, draft.ToNewTask());
         project.OpenCount++;
         await RefreshTodayCountAsync();
         if (ShowWeek)
