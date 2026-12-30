@@ -19,7 +19,8 @@ public record BackupItem(
     int? RepeatMinutes = null,
     Recurrence Recurrence = Recurrence.None,
     int RecurrenceDay = 0,
-    List<BackupStep>? Steps = null);
+    List<BackupStep>? Steps = null,
+    DateTime? RemindAt = null);
 
 public record BackupProject(string Name, string Color, DateTime CreatedAt, List<BackupItem> Items);
 
