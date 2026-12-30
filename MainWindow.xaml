@@ -440,12 +440,15 @@
                             <ColumnDefinition />
                             <ColumnDefinition Width="Auto" />
                         </Grid.ColumnDefinitions>
-                        <TextBox x:Name="NewTitleBox" Grid.ColumnSpan="2" Tag="{DynamicResource T.task.name}" AutomationProperties.Name="{DynamicResource T.task.name}" MaxLength="200"
-                                 Text="{Binding Draft.Title, UpdateSourceTrigger=PropertyChanged}">
-                            <TextBox.InputBindings>
-                                <KeyBinding Key="Enter" Command="{Binding AddItemCommand}" />
-                            </TextBox.InputBindings>
-                        </TextBox>
+                        <StackPanel Grid.ColumnSpan="2">
+                            <TextBox x:Name="NewTitleBox" Tag="{DynamicResource T.task.name}" AutomationProperties.Name="{DynamicResource T.task.name}" MaxLength="200"
+                                     Text="{Binding Draft.Title, UpdateSourceTrigger=PropertyChanged}">
+                                <TextBox.InputBindings>
+                                    <KeyBinding Key="Enter" Command="{Binding AddItemCommand}" />
+                                </TextBox.InputBindings>
+                            </TextBox>
+                            <ContentControl Content="{Binding Draft}" ContentTemplate="{StaticResource TaskSuggestionTemplate}" />
+                        </StackPanel>
                         <TextBox Grid.Row="1" Style="{StaticResource MultilineBox}" Tag="{DynamicResource T.task.descriptionOptional}"
                                  AutomationProperties.Name="{DynamicResource T.task.description}" MinHeight="58" MaxHeight="100" Margin="0,10,0,10" Grid.ColumnSpan="2"
                                  Text="{Binding Draft.Description, UpdateSourceTrigger=PropertyChanged}">

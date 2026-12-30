@@ -22,6 +22,8 @@ Proqram bir dəfə açılandan sonra Windows ilə birlikdə özü, pəncərəsiz
 
 Proqram Azərbaycan, İngilis və Rus dillərindədir. Dil yuxarıdakı qlobus düyməsindən seçilir. “Tərcümələri dəyiş” səhifəsində istənilən mətni dəyişmək, “Yeni dil” düyməsi ilə başqa dil əlavə etmək olur. Bunlar həmin kompüterdə, `%LOCALAPPDATA%\Islerim\diller` qovluğunda saxlanılır və yeni versiyada itmir. Hazır mətnlər `Languages\az.json`, `en.json`, `ru.json` fayllarındadır, açarlar üçündə də eyni olmalıdır.
 
+Yeni işin adının əvvəlində və ya sonunda “sabah saat 14:30”, “bu gün” və ya “birigün” yazın. Məsələn, “Sabah saat 14:30 müştəri ilə görüş” yazanda tarixi və qalan adı əvvəlcədən görəcəksiniz. Mətni olduğu kimi saxlamaq üçün təklifin işarəsini götürün. Tarixi özünüz seçsəniz, həmin seçim əsas götürülür. Bu imkan Ctrl+Alt+N pəncərəsində də işləyir. İngiliscə “tomorrow at 14:30” və rusca “завтра в 14:30” kimi ifadələr də tanınır.
+
 “Təkrar xatırlat” yazdığınız dəqiqədən bir, iş tamamlanana qədər bildiriş göndərir.
 
 Bildirişdə “10 dəqiqə sonra” düyməsinin yanındakı oxu seçərək xatırlatmanı 30 dəqiqə, 1 saat və ya sabah saat 09:00-a qədər təxirə sala bilərsiniz. İşin son tarixi və təkrar intervalı dəyişmir.
