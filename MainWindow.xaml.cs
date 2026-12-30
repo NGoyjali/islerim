@@ -31,6 +31,9 @@ public partial class MainWindow : Window
             e.Handled = true;
         };
         LookPopup.Closed += (_, _) => Appearance.Current.Save();
+        LanguageList.PreviewMouseLeftButtonUp += (_, _) => Dispatcher.BeginInvoke(() => LanguagePopup.IsOpen = false);
+        EditTranslationsButton.Click += (_, _) => LanguagePopup.IsOpen = false;
+        NewLanguageButton.Click += (_, _) => LanguagePopup.IsOpen = false;
         ProjectList.PreviewMouseLeftButtonUp += (_, _) => ((MainViewModel)DataContext).ClearSearchCommand.Execute(null);
         ToastPanel.IsVisibleChanged += (_, e) =>
         {
@@ -41,6 +44,11 @@ public partial class MainWindow : Window
         {
             if ((bool)e.NewValue)
                 Motion.FadeIn(ReportPage, 220);
+        };
+        LanguagesPage.IsVisibleChanged += (_, e) =>
+        {
+            if ((bool)e.NewValue)
+                Motion.FadeIn(LanguagesPage, 220);
         };
         DialogLayer.IsVisibleChanged += (_, e) =>
         {

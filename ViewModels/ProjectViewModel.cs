@@ -1,5 +1,6 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using TodoApp.Data;
+using TodoApp.Languages;
 
 namespace TodoApp.ViewModels;
 
@@ -26,7 +27,9 @@ public partial class ProjectViewModel(Project project, int openCount = 0, int do
     public double Progress => Total == 0 ? 0 : 100d * DoneCount / Total;
 
     public string ProgressText =>
-        Total == 0 ? "Hələ iş yoxdur"
-        : OpenCount == 0 ? $"Bütün işlər tamamlanıb: {DoneCount}"
-        : $"Tamamlanıb: {DoneCount} / {Total}";
+        Total == 0 ? Texts.Get("project.noTasks")
+        : OpenCount == 0 ? Texts.Format("project.allDone", DoneCount)
+        : Texts.Format("project.doneOf", DoneCount, Total);
+
+    public void Retranslate() => OnPropertyChanged(nameof(ProgressText));
 }

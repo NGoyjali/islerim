@@ -2,6 +2,7 @@ using System.Globalization;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using TodoApp.Data;
+using TodoApp.Languages;
 
 namespace TodoApp.ViewModels;
 
@@ -45,17 +46,17 @@ public partial class TaskDraft : ObservableObject
     public bool IsTimeWrong => !string.IsNullOrWhiteSpace(DueTime) && ParseTime(DueTime) == null;
 
     public string DueLabel =>
-        IsTimeWrong ? "Saatı düzəldin"
-        : DueAt is { } dueAt ? $"Son tarix: {DueText.Format(dueAt, Time != null)}"
-        : "Son tarix seç";
+        IsTimeWrong ? Texts.Get("due.timeFix")
+        : DueAt is { } dueAt ? Texts.Format("task.due", DueText.Format(dueAt, Time != null))
+        : Texts.Get("due.pick");
 
     public bool HasRepeat => !string.IsNullOrWhiteSpace(RepeatText);
     public bool IsRepeatWrong => HasRepeat && RepeatMinutes == null;
 
     public string RepeatLabel =>
-        IsRepeatWrong ? "Dəqiqəni düzəldin"
-        : RepeatMinutes is { } minutes ? $"Hər {minutes} dəqiqədən bir"
-        : "Təkrar xatırlat";
+        IsRepeatWrong ? Texts.Get("repeat.fix")
+        : RepeatMinutes is { } minutes ? Texts.Format("repeat.every", minutes)
+        : Texts.Get("repeat.label");
 
     private TimeSpan? Time => HasDue ? ParseTime(DueTime) : null;
     private DateTime? DueAt => DueDate?.Date + (Time ?? TimeSpan.Zero);
@@ -73,7 +74,7 @@ public partial class TaskDraft : ObservableObject
     }
 
     public bool HasRecurrence => Recurrence != Recurrence.None;
-    public string RecurrenceLabel => HasRecurrence && DueDate is { } date ? RecurrenceText.Label(Recurrence, date) : "Dövri iş";
+    public string RecurrenceLabel => HasRecurrence && DueDate is { } date ? RecurrenceText.Label(Recurrence, date) : Texts.Get("recurrence.label");
 
     partial void OnRecurrenceChanged(Recurrence value)
     {
@@ -119,6 +120,13 @@ public partial class TaskDraft : ObservableObject
 
     [RelayCommand]
     private void ClearRepeat() => RepeatText = "";
+
+    public void Retranslate()
+    {
+        OnPropertyChanged(nameof(DueLabel));
+        OnPropertyChanged(nameof(RepeatLabel));
+        OnPropertyChanged(nameof(RecurrenceLabel));
+    }
 
     public static TaskDraft From(TaskViewModel item) => new()
     {

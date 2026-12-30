@@ -1,5 +1,6 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using TodoApp.Languages;
 
 namespace TodoApp.ViewModels;
 
@@ -23,7 +24,7 @@ public partial class DayGroup(DateTime day, bool isExpanded, Action changed) : O
     public void Update(int count)
     {
         Count = count;
-        Title = Day == Overdue ? "Gecikənlər" : Day == NoDate ? "Tarixi seçilməyib" : DueText.DayTitle(Day);
+        Title = Day == Overdue ? Texts.Get("list.overdue") : Day == NoDate ? Texts.Get("list.noDate") : DueText.DayTitle(Day);
     }
 
     [RelayCommand]

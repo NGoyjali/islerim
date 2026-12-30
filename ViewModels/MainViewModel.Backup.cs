@@ -1,19 +1,20 @@
 using CommunityToolkit.Mvvm.Input;
 using Microsoft.Win32;
 using TodoApp.Data;
+using TodoApp.Languages;
 
 namespace TodoApp.ViewModels;
 
 public partial class MainViewModel
 {
-    private const string BackupFilter = "İşlərim nüsxəsi (*.json)|*.json";
+    private static string BackupFilter => $"{Texts.Get("backup.fileType").Replace('|', ' ')} (*.json)|*.json";
 
     [RelayCommand]
     private async Task ExportAsync()
     {
         var picker = new SaveFileDialog
         {
-            Title = "Nüsxəni harada saxlayaq?",
+            Title = Texts.Get("backup.where"),
             Filter = BackupFilter,
             DefaultExt = ".json",
             FileName = $"Islerim {DateTime.Now:yyyy-MM-dd}"
@@ -25,16 +26,16 @@ public partial class MainViewModel
         Dialog = new DialogViewModel
         {
             Kind = DialogKind.Info,
-            Heading = "Nüsxə saxlanıldı",
-            Message = $"Bütün layihələr və işlər bu fayldadır:\n{picker.FileName}"
-                + (await _store.HasFilesAsync() ? "\n\nİşlərə qoşulmuş fayllar və şəkillər nüsxəyə daxil deyil." : "")
+            Heading = Texts.Get("backup.saved"),
+            Message = $"{Texts.Get("backup.savedMessage")}\n{picker.FileName}"
+                + (await _store.HasFilesAsync() ? $"\n\n{Texts.Get("backup.withoutFiles")}" : "")
         };
     }
 
     [RelayCommand]
     private void Import()
     {
-        var picker = new OpenFileDialog { Title = "Nüsxə faylını seçin", Filter = BackupFilter };
+        var picker = new OpenFileDialog { Title = Texts.Get("backup.pick"), Filter = BackupFilter };
         if (picker.ShowDialog() == true)
             ShowImport(picker.FileName);
     }
@@ -46,8 +47,8 @@ public partial class MainViewModel
             Dialog = new DialogViewModel
             {
                 Kind = DialogKind.Info,
-                Heading = "Fayl açılmadı",
-                Message = "Bu fayl İşlərim proqramının nüsxəsi deyil və ya zədələnib. Siyahınıza heç nə əlavə edilmədi."
+                Heading = Texts.Get("file.notOpened"),
+                Message = Texts.Get("backup.badFile")
             };
             return;
         }
@@ -55,10 +56,9 @@ public partial class MainViewModel
         Dialog = new DialogViewModel
         {
             Kind = DialogKind.Confirm,
-            Heading = "Nüsxədəki işlər əlavə edilsin?",
-            Message = $"Faylda {backup.Projects.Count} layihə və {backup.Projects.Sum(p => p.Items.Count)} iş var. "
-                + "İndiki işləriniz silinmir, yalnız siyahıda olmayanlar əlavə edilir.",
-            ConfirmText = "Əlavə et",
+            Heading = Texts.Get("backup.addTitle"),
+            Message = Texts.Format("backup.addMessage", backup.Projects.Count, backup.Projects.Sum(p => p.Items.Count)),
+            ConfirmText = Texts.Get("task.add"),
             OnConfirm = async _ =>
             {
                 var added = await _store.ImportAsync(backup);
@@ -67,8 +67,8 @@ public partial class MainViewModel
                 Dialog = new DialogViewModel
                 {
                     Kind = DialogKind.Info,
-                    Heading = "Hazırdır",
-                    Message = added == 0 ? "Fayldakı işlərin hamısı siyahınızda var idi." : $"{added} iş əlavə edildi."
+                    Heading = Texts.Get("backup.done"),
+                    Message = added == 0 ? Texts.Get("backup.nothingNew") : Texts.Format("backup.added", added)
                 };
             }
         };

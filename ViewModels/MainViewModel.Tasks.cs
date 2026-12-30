@@ -6,6 +6,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Microsoft.Win32;
 using TodoApp.Data;
+using TodoApp.Languages;
 
 namespace TodoApp.ViewModels;
 
@@ -90,7 +91,7 @@ public partial class MainViewModel
             item.ClearRecurrence();
             item.Project.OpenCount++;
             AddToBoard(new TaskViewModel(next, item.Project));
-            ShowToast(new ToastViewModel($"Növbəti dəfə: {DueText.Format(nextDue, next.DueHasTime)}"));
+            ShowToast(new ToastViewModel(Texts.Format("task.next", DueText.Format(nextDue, next.DueHasTime))));
         }
         await RefreshTodayCountAsync();
     }
@@ -123,8 +124,8 @@ public partial class MainViewModel
     private void EditItem(TaskViewModel item) => Dialog = new DialogViewModel
     {
         Kind = DialogKind.Task,
-        Heading = "İşi dəyiş",
-        ConfirmText = "Yadda saxla",
+        Heading = Texts.Get("task.editTitle"),
+        ConfirmText = Texts.Get("dialog.save"),
         Draft = TaskDraft.From(item),
         OnConfirm = async draft =>
         {
@@ -145,7 +146,7 @@ public partial class MainViewModel
         Array.ForEach(Boards.ToArray(), b => b.Remove(item));
         SearchResults.Remove(item);
         ChangeCount(item, -1);
-        ShowToast(new ToastViewModel($"“{item.Title}” silindi", item));
+        ShowToast(new ToastViewModel(Texts.Format("task.deleted", item.Title), item));
         await RefreshTodayCountAsync();
     }
 
@@ -223,7 +224,7 @@ public partial class MainViewModel
     [RelayCommand]
     private async Task AddFilesAsync(TaskViewModel item)
     {
-        var picker = new OpenFileDialog { Title = "İşə qoşulacaq faylları seçin", Multiselect = true };
+        var picker = new OpenFileDialog { Title = Texts.Get("file.pick"), Multiselect = true };
         if (picker.ShowDialog() == true)
             await AttachAsync(item, picker.FileNames);
     }
@@ -234,7 +235,7 @@ public partial class MainViewModel
         {
             if (new FileInfo(path).Length > FileStore.MaxSize)
             {
-                ShowInfo("Fayl çox böyükdür", $"“{Path.GetFileName(path)}” qoşulmadı. Bir fayl ən çox 50 MB ola bilər.");
+                ShowInfo(Texts.Get("file.tooBig"), Texts.Format("file.tooBigMessage", Path.GetFileName(path)));
                 continue;
             }
             AddFile(item, await _store.AddFileAsync(item.Id, path));
@@ -246,7 +247,7 @@ public partial class MainViewModel
     {
         if (!Clipboard.ContainsImage() || Clipboard.GetImage() is not { } image)
         {
-            ShowInfo("Yaddaşda şəkil yoxdur", "Əvvəlcə ekran şəkli çəkin (Win + Shift + S), sonra bu düyməni basın.");
+            ShowInfo(Texts.Get("file.noImage"), Texts.Get("file.noImageMessage"));
             return;
         }
 
@@ -254,7 +255,8 @@ public partial class MainViewModel
         var encoder = new PngBitmapEncoder();
         encoder.Frames.Add(BitmapFrame.Create(image));
         encoder.Save(content);
-        AddFile(item, await _store.AddFileAsync(item.Id, $"Şəkil {DateTime.Now:yyyy-MM-dd HH-mm-ss}.png", content.ToArray()));
+        var name = string.Join(" ", Texts.Get("file.imageName").Split(Path.GetInvalidFileNameChars()));
+        AddFile(item, await _store.AddFileAsync(item.Id, $"{name} {DateTime.Now:yyyy-MM-dd HH-mm-ss}.png", content.ToArray()));
     }
 
     private void AddFile(TaskViewModel item, TaskFile file)
@@ -269,7 +271,7 @@ public partial class MainViewModel
         var path = FileStore.PathOf(file.File);
         if (!File.Exists(path))
         {
-            ShowInfo("Fayl tapılmadı", $"“{file.Name}” kompüterdən silinib və ya başqa yerə köçürülüb.");
+            ShowInfo(Texts.Get("file.missing"), Texts.Format("file.missingMessage", file.Name));
             return;
         }
 
@@ -279,7 +281,7 @@ public partial class MainViewModel
         }
         catch (System.ComponentModel.Win32Exception)
         {
-            ShowInfo("Fayl açılmadı", $"Bu kompüterdə “{file.Name}” faylını açan proqram tapılmadı.");
+            ShowInfo(Texts.Get("file.notOpened"), Texts.Format("file.notOpenedMessage", file.Name));
         }
     }
 
@@ -287,9 +289,9 @@ public partial class MainViewModel
     private void DeleteFile(FileViewModel file) => Dialog = new DialogViewModel
     {
         Kind = DialogKind.Danger,
-        Heading = "Fayl silinsin?",
-        Message = $"“{file.Name}” bu işdən həmişəlik silinəcək. Kompüterinizdəki əsl fayla toxunulmur.",
-        ConfirmText = "Faylı sil",
+        Heading = Texts.Get("file.deleteTitle"),
+        Message = Texts.Format("file.deleteMessage", file.Name),
+        ConfirmText = Texts.Get("file.deleteButton"),
         OnConfirm = async _ =>
         {
             await _store.DeleteFileAsync(file.File);

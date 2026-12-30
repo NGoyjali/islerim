@@ -16,7 +16,7 @@ public partial class TaskOptions : UserControl
             if (e.OriginalSource is CalendarDayButton or CalendarItem)
                 ((UIElement)e.OriginalSource).ReleaseMouseCapture();
         };
-        DuePopup.Opened += (_, _) => DueCalendar.DisplayDate = DueCalendar.SelectedDate ?? DateTime.Today;
+        DuePopup.Opened += (_, _) => CalendarLanguage.Prepare(DueCalendar);
         DuePopup.Closed += (_, _) => NormalizeTime();
         TimeBox.LostKeyboardFocus += (_, _) => NormalizeTime();
         TodayButton.Click += (_, _) => DueCalendar.SelectedDate = DueCalendar.DisplayDate = DateTime.Today;

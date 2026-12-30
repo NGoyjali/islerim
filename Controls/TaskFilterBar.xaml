@@ -15,12 +15,12 @@
                     <ColumnDefinition Width="8" />
                     <ColumnDefinition Width="Auto" />
                 </Grid.ColumnDefinitions>
-                <TextBox Tag="İşin adında" AutomationProperties.Name="Filtr: işin adı" MaxLength="100"
+                <TextBox Tag="{DynamicResource T.filter.name}" AutomationProperties.Name="{DynamicResource T.filter.nameLabel}" MaxLength="100"
                          Text="{Binding Title, UpdateSourceTrigger=PropertyChanged}" />
-                <TextBox Grid.Column="2" Tag="Açıqlamada" AutomationProperties.Name="Filtr: açıqlama" MaxLength="100"
+                <TextBox Grid.Column="2" Tag="{DynamicResource T.filter.description}" AutomationProperties.Name="{DynamicResource T.filter.descriptionLabel}" MaxLength="100"
                          Text="{Binding Description, UpdateSourceTrigger=PropertyChanged}" />
                 <ToggleButton x:Name="DayButton" Grid.Column="4" Style="{StaticResource OptionToggle}"
-                              IsChecked="{Binding IsOpen, ElementName=DayPopup, Mode=TwoWay}" AutomationProperties.Name="Filtr: gün">
+                              IsChecked="{Binding IsOpen, ElementName=DayPopup, Mode=TwoWay}" AutomationProperties.Name="{DynamicResource T.filter.dayLabel}">
                     <StackPanel Orientation="Horizontal">
                         <TextBlock Text="&#xE787;" FontFamily="{StaticResource Icons}" FontSize="15" VerticalAlignment="Center" Margin="0,0,8,0" />
                         <TextBlock Text="{Binding DayLabel}" />
@@ -33,20 +33,20 @@
                             <Viewbox Width="236">
                                 <Calendar x:Name="DayCalendar" SelectedDate="{Binding Day, Mode=TwoWay}" FirstDayOfWeek="Monday" />
                             </Viewbox>
-                            <Button x:Name="AnyDayButton" Style="{StaticResource SecondaryButton}" Content="İstənilən gün" Padding="12,6" Margin="0,8,0,0"
+                            <Button x:Name="AnyDayButton" Style="{StaticResource SecondaryButton}" Content="{DynamicResource T.filter.anyDay}" Padding="12,6" Margin="0,8,0,0"
                                     Command="{Binding ClearDayCommand}" />
                         </StackPanel>
                     </Border>
                 </Popup>
-                <TextBox Grid.Column="6" Tag="Saat" AutomationProperties.Name="Filtr: saat" MaxLength="5"
-                         ToolTip="14 yazsanız, 14:00–14:59 arası; 14:35 yazsanız, məhz o vaxt"
+                <TextBox Grid.Column="6" Tag="{DynamicResource T.due.time}" AutomationProperties.Name="{DynamicResource T.filter.timeLabel}" MaxLength="5"
+                         ToolTip="{DynamicResource T.filter.timeHint}"
                          Text="{Binding Time, UpdateSourceTrigger=PropertyChanged}" />
-                <Button Grid.Column="8" Style="{StaticResource SecondaryButton}" Content="Təmizlə" Padding="12,7" FontWeight="Normal"
+                <Button Grid.Column="8" Style="{StaticResource SecondaryButton}" Content="{DynamicResource T.filter.clear}" Padding="12,7" FontWeight="Normal"
                         Command="{Binding ClearCommand}" />
             </Grid>
-            <TextBlock Text="Saatı 14 və ya 14:35 kimi yazın." FontSize="12" Foreground="{DynamicResource DangerText}" Margin="0,8,0,0"
+            <TextBlock Text="{DynamicResource T.filter.timeWrong}" FontSize="12" Foreground="{DynamicResource DangerText}" Margin="0,8,0,0"
                        Visibility="{Binding IsTimeWrong, Converter={StaticResource Visible}}" />
-            <TextBlock Text="Gün və saat: görüləcək işdə son tarix (yoxdursa, əlavə edildiyi vaxt), tamamlanmışda bitdiyi vaxt."
+            <TextBlock Text="{DynamicResource T.filter.note}"
                        FontSize="12" Foreground="{DynamicResource Muted}" TextWrapping="Wrap" Margin="0,8,0,0" />
         </StackPanel>
     </Border>

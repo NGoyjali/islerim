@@ -1,5 +1,6 @@
 using CommunityToolkit.Mvvm.Input;
 using TodoApp.Data;
+using TodoApp.Languages;
 
 namespace TodoApp.ViewModels;
 
@@ -9,8 +10,8 @@ public partial class MainViewModel
     private void AddProject() => Dialog = new DialogViewModel
     {
         Kind = DialogKind.Project,
-        Heading = "Yeni layihə",
-        ConfirmText = "Yarat",
+        Heading = Texts.Get("nav.newProject"),
+        ConfirmText = Texts.Get("project.create"),
         Draft = new TaskDraft { Color = Palette.Colors[Projects.Count % Palette.Colors.Count].Hex },
         OnConfirm = async draft =>
         {
@@ -24,8 +25,8 @@ public partial class MainViewModel
     private void EditProject(ProjectViewModel project) => Dialog = new DialogViewModel
     {
         Kind = DialogKind.Project,
-        Heading = "Layihəni dəyiş",
-        ConfirmText = "Yadda saxla",
+        Heading = Texts.Get("project.edit"),
+        ConfirmText = Texts.Get("dialog.save"),
         Draft = new TaskDraft { Title = project.Name, Color = project.Color },
         OnConfirm = async draft =>
         {
@@ -40,9 +41,9 @@ public partial class MainViewModel
     private void DeleteProject(ProjectViewModel project) => Dialog = new DialogViewModel
     {
         Kind = DialogKind.Danger,
-        Heading = "Layihə silinsin?",
-        Message = $"“{project.Name}” layihəsi və içindəki {project.OpenCount + project.DoneCount} iş həmişəlik silinəcək. Bunu geri qaytarmaq olmur.",
-        ConfirmText = "Layihəni sil",
+        Heading = Texts.Get("project.deleteTitle"),
+        Message = Texts.Format("project.deleteMessage", project.Name, project.OpenCount + project.DoneCount),
+        ConfirmText = Texts.Get("project.delete"),
         OnConfirm = async _ =>
         {
             await _store.DeleteProjectAsync(project.Id);

@@ -20,6 +20,8 @@ Proqram bir dəfə açılandan sonra Windows ilə birlikdə özü, pəncərəsiz
 
 “Görünüş” düyməsindən tünd rejim və gözü yormayan isti rəng seçilir. Hər kompüter öz seçimini yadda saxlayır.
 
+Proqram Azərbaycan, İngilis və Rus dillərindədir. Dil yuxarıdakı qlobus düyməsindən seçilir. “Tərcümələri dəyiş” səhifəsində istənilən mətni dəyişmək, “Yeni dil” düyməsi ilə başqa dil əlavə etmək olur. Bunlar həmin kompüterdə, `%LOCALAPPDATA%\Islerim\diller` qovluğunda saxlanılır və yeni versiyada itmir. Hazır mətnlər `Languages\az.json`, `en.json`, `ru.json` fayllarındadır, açarlar üçündə də eyni olmalıdır.
+
 “Təkrar xatırlat” yazdığınız dəqiqədən bir, iş tamamlanana qədər bildiriş göndərir.
 
 İşlər günlərə bölünür: görüləcəklər son tarixə, tamamlanmışlar bitdiyi günə görə. Günün və ya işin üstünə klikləyəndə açılır və bağlanır. “Filtr” düyməsi işləri ada, açıqlamaya, günə və saata görə tapır.

@@ -1,10 +1,11 @@
 using System.ComponentModel;
-using System.Globalization;
+using System.IO;
 using System.Security.Cryptography;
 using System.Text;
 using System.Windows;
 using System.Windows.Threading;
 using TodoApp.Data;
+using TodoApp.Languages;
 using TodoApp.Updates;
 using TodoApp.ViewModels;
 
@@ -18,11 +19,10 @@ public partial class App : Application
     private HotKey? _hotKey;
     private bool _isExiting;
 
-    public App() => UseAzerbaijaniDates();
-
     protected override async void OnStartup(StartupEventArgs e)
     {
         base.OnStartup(e);
+        Texts.Load();
 
         if (UpdateInstaller.TryRun(e.Args))
         {
@@ -43,7 +43,7 @@ public partial class App : Application
         DispatcherUnhandledException += (_, args) =>
         {
             args.Handled = true;
-            ShowError("Əməliyyat alınmadı. Yenidən cəhd edin.", args.Exception);
+            ShowError(Texts.Get("error.failed"), args.Exception);
         };
 
         Appearance.Current.Load();
@@ -55,7 +55,11 @@ public partial class App : Application
         MainWindow = window;
         Appearance.Current.ApplyTitleBar(window);
         window.Closing += OnWindowClosing;
-        SessionEnding += (_, _) => _isExiting = true;
+        SessionEnding += (_, _) =>
+        {
+            _isExiting = true;
+            SaveTranslations();
+        };
         if (!startHidden)
             window.Show();
 
@@ -72,7 +76,7 @@ public partial class App : Application
         }
         catch (Exception ex)
         {
-            ShowError("Yadda saxlanmış məlumatlar açıla bilmədi. Proqram bağlanacaq.", ex);
+            ShowError(Texts.Get("error.noData"), ex);
             Exit();
             return;
         }
@@ -117,7 +121,20 @@ public partial class App : Application
     private new void Exit()
     {
         _isExiting = true;
+        SaveTranslations();
         Shutdown();
+    }
+
+    private void SaveTranslations()
+    {
+        try
+        {
+            (MainWindow?.DataContext as MainViewModel)?.Languages.Flush();
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            ShowError(Texts.Get("error.failed"), ex);
+        }
     }
 
     private void OnWindowClosing(object? sender, CancelEventArgs e)
@@ -158,14 +175,6 @@ public partial class App : Application
         while (await timer.WaitForNextTickAsync());
     }
 
-    private static void UseAzerbaijaniDates()
-    {
-        var culture = (CultureInfo)CultureInfo.GetCultureInfo("az-Latn-AZ").Clone();
-        culture.DateTimeFormat.ShortestDayNames = ["B", "Be", "Ça", "Ç", "Ca", "C", "Ş"];
-        CultureInfo.CurrentCulture = culture;
-        CultureInfo.DefaultThreadCurrentCulture = culture;
-    }
-
     private static string InstanceName()
     {
         const string name = @"Local\Islerim.SingleInstance";
@@ -175,6 +184,6 @@ public partial class App : Application
     }
 
     private static void ShowError(string message, Exception exception) =>
-        MessageBox.Show($"{message}\n\nSəbəb: {exception.GetBaseException().Message}", "İşlərim",
+        MessageBox.Show($"{message}\n\n{Texts.Format("error.reason", exception.GetBaseException().Message)}", Texts.Get("app.name"),
             MessageBoxButton.OK, MessageBoxImage.Warning);
 }

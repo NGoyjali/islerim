@@ -4,6 +4,7 @@ using System.Reflection;
 using System.Text.Json;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using TodoApp.Languages;
 using TodoApp.Updates;
 
 namespace TodoApp.ViewModels;
@@ -33,6 +34,12 @@ public partial class UpdateViewModel : ObservableObject
         _current = current;
         _canRestart = canRestart;
         _restart = restart;
+        Texts.Changed += () =>
+        {
+            OnPropertyChanged(nameof(StatusText));
+            OnPropertyChanged(nameof(Message));
+            OnPropertyChanged(nameof(ButtonText));
+        };
     }
 
     public static Version CurrentVersion { get; } = Assembly.GetExecutingAssembly().GetName().Version!;
@@ -47,7 +54,7 @@ public partial class UpdateViewModel : ObservableObject
             : new ReleaseClient(new Uri($"https://github.com/{repository}/releases/"));
     }
 
-    public string VersionText => $"Versiya {_current.ToString(3)}";
+    public string VersionText => Texts.Format("update.version", _current.ToString(3));
     public string StatusText => CheckResult.Length > 0 ? CheckResult : VersionText;
     public bool CanCheck => _client != null;
     public bool IsVisible => State != UpdateState.None;
@@ -55,18 +62,18 @@ public partial class UpdateViewModel : ObservableObject
 
     public string Message => State switch
     {
-        UpdateState.Available => $"Yeni versiya var: {_release!.Version}",
-        UpdateState.Downloading => $"Yüklənir: {Progress}%",
-        UpdateState.Ready => "Yeni versiya hazırdır",
-        UpdateState.Failed => "Yeniləmək alınmadı. İnterneti yoxlayın.",
+        UpdateState.Available => Texts.Format("update.available", _release!.Version),
+        UpdateState.Downloading => Texts.Format("update.downloading", Progress),
+        UpdateState.Ready => Texts.Get("update.ready"),
+        UpdateState.Failed => Texts.Get("update.failed"),
         _ => ""
     };
 
     public string ButtonText => State switch
     {
-        UpdateState.Ready => "Yenidən aç",
-        UpdateState.Failed => "Yenidən cəhd et",
-        _ => "Yenilə"
+        UpdateState.Ready => Texts.Get("update.restart"),
+        UpdateState.Failed => Texts.Get("update.retry"),
+        _ => Texts.Get("update.install")
     };
 
     [ObservableProperty]
@@ -95,9 +102,9 @@ public partial class UpdateViewModel : ObservableObject
     [RelayCommand]
     private async Task CheckAsync()
     {
-        CheckResult = "Yoxlanılır…";
-        CheckResult = !await TryCheckAsync() ? "Yoxlamaq alınmadı. İnterneti yoxlayın."
-            : State == UpdateState.None ? "Sizdə ən yeni versiyadır."
+        CheckResult = Texts.Get("update.checking");
+        CheckResult = !await TryCheckAsync() ? Texts.Get("update.checkFailed")
+            : State == UpdateState.None ? Texts.Get("update.latest")
             : "";
         ClearResultLater(++_checkNumber);
     }

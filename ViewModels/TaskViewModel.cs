@@ -1,6 +1,7 @@
 using System.Collections.ObjectModel;
 using CommunityToolkit.Mvvm.ComponentModel;
 using TodoApp.Data;
+using TodoApp.Languages;
 
 namespace TodoApp.ViewModels;
 
@@ -62,7 +63,7 @@ public partial class TaskViewModel : ObservableObject
     public int? RepeatMinutes { get; private set; }
     public Recurrence Recurrence { get; private set; }
 
-    public string ExpandHint => IsExpanded ? "Bağla" : "Ətraflı bax";
+    public string ExpandHint => IsExpanded ? Texts.Get("task.collapse") : Texts.Get("task.expand");
 
     public (DateTime When, bool HasTime) Moment =>
         CompletedAt is { } completedAt ? (completedAt, true)
@@ -73,18 +74,18 @@ public partial class TaskViewModel : ObservableObject
     public bool HasDue => DueAt != null;
     public bool HasRepeat => !IsDone && RepeatMinutes != null;
     public string RecurrenceLabel =>
-        !IsDone && Recurrence != Recurrence.None && DueAt is { } dueAt ? $"Dövri iş: {RecurrenceText.Label(Recurrence, dueAt)}" : "";
-    public string RepeatLabel => $"Hər {RepeatMinutes} dəqiqədən bir xatırladılır";
+        !IsDone && Recurrence != Recurrence.None && DueAt is { } dueAt ? Texts.Format("task.recurring", RecurrenceText.Label(Recurrence, dueAt)) : "";
+    public string RepeatLabel => RepeatMinutes is { } minutes ? Texts.Format("task.reminding", minutes) : "";
     public bool IsOverdue => !IsDone && DueAt is { } dueAt && DueText.IsOverdue(dueAt, DueHasTime);
-    public string ImportantHint => IsImportant ? "Vacib işarəsini götür" : "Vacib et";
+    public string ImportantHint => IsImportant ? Texts.Get("task.notImportant") : Texts.Get("task.makeImportant");
 
     public string DueLabel => DueAt is { } dueAt
-        ? $"{(IsOverdue ? "Gecikib" : "Son tarix")}: {DueText.Format(dueAt, DueHasTime)}"
+        ? Texts.Format(IsOverdue ? "task.overdue" : "task.due", DueText.Format(dueAt, DueHasTime))
         : "";
 
     public string DateText => CompletedAt is { } completedAt
-        ? $"Tamamlandı: {DueText.FullDate(completedAt)}"
-        : $"Əlavə edildi: {DueText.FullDate(_createdAt)}";
+        ? Texts.Format("task.completedAt", DueText.FullDate(completedAt))
+        : Texts.Format("task.addedAt", DueText.FullDate(_createdAt));
 
     public void Apply(TaskData data)
     {
@@ -107,6 +108,16 @@ public partial class TaskViewModel : ObservableObject
     {
         Recurrence = Recurrence.None;
         OnPropertyChanged(nameof(RecurrenceLabel));
+    }
+
+    public void Retranslate()
+    {
+        OnPropertyChanged(nameof(ExpandHint));
+        OnPropertyChanged(nameof(ImportantHint));
+        OnPropertyChanged(nameof(RecurrenceLabel));
+        OnPropertyChanged(nameof(RepeatLabel));
+        OnPropertyChanged(nameof(DueLabel));
+        OnPropertyChanged(nameof(DateText));
     }
 
     public void RefreshSteps() => OnPropertyChanged(nameof(StepsLabel));

@@ -1,15 +1,15 @@
 <Window x:Class="TodoApp.ReminderWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        Title="Xatırlatma" Width="380" SizeToContent="Height" WindowStyle="None" ResizeMode="NoResize" AllowsTransparency="True"
+        Title="{DynamicResource T.reminder.title}" Width="380" SizeToContent="Height" WindowStyle="None" ResizeMode="NoResize" AllowsTransparency="True"
         Background="Transparent" Foreground="{DynamicResource Ink}" Topmost="True" ShowInTaskbar="False" ShowActivated="False"
         FontFamily="Segoe UI Variable Text, Segoe UI" FontSize="14" UseLayoutRounding="True" TextOptions.TextFormattingMode="Display">
     <Border x:Name="Panel" Background="{DynamicResource Surface}" BorderBrush="{DynamicResource FieldLine}" BorderThickness="1" CornerRadius="12" Padding="16,12,16,4">
         <DockPanel>
             <DockPanel DockPanel.Dock="Top" Margin="0,0,0,8">
                 <Button DockPanel.Dock="Right" Style="{StaticResource IconButton}" Content="&#xE711;" FontSize="12" Width="30" Height="30"
-                        ToolTip="Bağla" AutomationProperties.Name="Xatırlatmanı bağla" Command="{Binding CloseAllCommand}" />
-                <TextBlock Text="İşin vaxtı çatdı" FontSize="16" FontWeight="SemiBold" VerticalAlignment="Center" />
+                        ToolTip="{DynamicResource T.due.close}" AutomationProperties.Name="{DynamicResource T.reminder.close}" Command="{Binding CloseAllCommand}" />
+                <TextBlock Text="{DynamicResource T.reminder.heading}" FontSize="16" FontWeight="SemiBold" VerticalAlignment="Center" />
             </DockPanel>
             <ScrollViewer MaxHeight="420" VerticalScrollBarVisibility="Auto" Focusable="False">
                 <ItemsControl ItemsSource="{Binding Rows}" Focusable="False">
@@ -19,11 +19,11 @@
                                 <TextBlock Text="{Binding Title}" FontWeight="SemiBold" TextWrapping="Wrap" MaxHeight="60" TextTrimming="CharacterEllipsis" />
                                 <TextBlock Text="{Binding Reason}" FontSize="12" Foreground="{DynamicResource Muted}" Margin="0,2,0,8" />
                                 <StackPanel Orientation="Horizontal">
-                                    <Button Style="{StaticResource PrimaryButton}" Content="Tamamlandı" Padding="12,6" Margin="0,0,8,0"
+                                    <Button Style="{StaticResource PrimaryButton}" Content="{DynamicResource T.task.complete}" Padding="12,6" Margin="0,0,8,0"
                                             Command="{Binding DataContext.CompleteCommand, RelativeSource={RelativeSource AncestorType=Window}}" CommandParameter="{Binding}" />
-                                    <Button Style="{StaticResource SecondaryButton}" Content="10 dəqiqə sonra" Padding="12,6" FontWeight="Normal" Margin="0,0,8,0"
+                                    <Button Style="{StaticResource SecondaryButton}" Content="{DynamicResource T.reminder.snooze}" Padding="12,6" FontWeight="Normal" Margin="0,0,8,0"
                                             Command="{Binding DataContext.SnoozeCommand, RelativeSource={RelativeSource AncestorType=Window}}" CommandParameter="{Binding}" />
-                                    <Button Style="{StaticResource SecondaryButton}" Content="Aç" Padding="12,6" FontWeight="Normal" ToolTip="İşi proqramda göstər"
+                                    <Button Style="{StaticResource SecondaryButton}" Content="{DynamicResource T.reminder.open}" Padding="12,6" FontWeight="Normal" ToolTip="{DynamicResource T.reminder.openHint}"
                                             Command="{Binding DataContext.OpenCommand, RelativeSource={RelativeSource AncestorType=Window}}" CommandParameter="{Binding}" />
                                 </StackPanel>
                             </StackPanel>

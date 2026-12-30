@@ -2,6 +2,7 @@ using System.Collections.ObjectModel;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using TodoApp.Data;
+using TodoApp.Languages;
 
 namespace TodoApp.ViewModels;
 
@@ -9,7 +10,8 @@ public enum Page
 {
     Project,
     Today,
-    Report
+    Report,
+    Languages
 }
 
 public partial class MainViewModel : ObservableObject
@@ -24,8 +26,9 @@ public partial class MainViewModel : ObservableObject
         _store = store;
         Open = new TaskBoard(false, Filter);
         Done = new TaskBoard(true, Filter);
-        Today = new TaskBoard(false, new TaskFilter(), "Bu gün üçün iş yoxdur. Son tarixi bu gün olan və gecikən işlər burada görünür.");
+        Today = new TaskBoard(false, new TaskFilter(), "today.empty");
         Report = new ReportViewModel(store, id => Projects.FirstOrDefault(p => p.Id == id));
+        Texts.Changed += Retranslate;
     }
 
     public ObservableCollection<ProjectViewModel> Projects { get; } = [];
@@ -40,6 +43,7 @@ public partial class MainViewModel : ObservableObject
     public TaskBoard Done { get; }
     public TaskBoard Today { get; }
     public ReportViewModel Report { get; }
+    public LanguagesViewModel Languages { get; } = new();
     public ObservableCollection<TaskViewModel> SearchResults { get; } = [];
 
     [ObservableProperty]
@@ -47,7 +51,7 @@ public partial class MainViewModel : ObservableObject
     public partial bool IsLoaded { get; set; }
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(ShowProject), nameof(ShowToday), nameof(ShowReport), nameof(ShowWelcome), nameof(ShowsProjectNames))]
+    [NotifyPropertyChangedFor(nameof(ShowProject), nameof(ShowToday), nameof(ShowReport), nameof(ShowLanguages), nameof(ShowWelcome), nameof(ShowsProjectNames))]
     public partial Page Page { get; private set; }
 
     [ObservableProperty]
@@ -64,7 +68,7 @@ public partial class MainViewModel : ObservableObject
     public partial string Search { get; set; } = "";
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(ShowProject), nameof(ShowToday), nameof(ShowReport), nameof(ShowWelcome), nameof(ShowsProjectNames))]
+    [NotifyPropertyChangedFor(nameof(ShowProject), nameof(ShowToday), nameof(ShowReport), nameof(ShowLanguages), nameof(ShowWelcome), nameof(ShowsProjectNames))]
     public partial bool IsSearching { get; private set; }
 
     [ObservableProperty]
@@ -79,6 +83,7 @@ public partial class MainViewModel : ObservableObject
     public bool ShowProject => !IsSearching && Page == Page.Project && SelectedProject != null;
     public bool ShowToday => !IsSearching && Page == Page.Today;
     public bool ShowReport => !IsSearching && Page == Page.Report;
+    public bool ShowLanguages => !IsSearching && Page == Page.Languages;
     public bool ShowWelcome => IsLoaded && !IsSearching && Page == Page.Project && SelectedProject == null;
     public bool ShowsProjectNames => IsSearching || Page == Page.Today;
     public string TodayTitle => DueText.FullDay(DateTime.Today);
@@ -136,6 +141,72 @@ public partial class MainViewModel : ObservableObject
     {
         Report.ResetWeek();
         return ShowPageAsync(Page.Report);
+    }
+
+    [RelayCommand]
+    private Task ShowLanguagesPageAsync() => ShowPageAsync(Page.Languages);
+
+    [RelayCommand]
+    private void AddLanguage()
+    {
+        var draft = new TaskDraft();
+        var picker = new LanguagePicker(draft);
+        Dialog = new DialogViewModel
+        {
+            Kind = DialogKind.Language,
+            Heading = Texts.Get("language.new"),
+            Message = Texts.Get("language.nameHint"),
+            ConfirmText = Texts.Get("language.create"),
+            Draft = draft,
+            Languages = picker,
+            OnConfirm = async _ =>
+            {
+                Languages.Add(draft.Title.Trim(), picker.Culture);
+                await ShowPageAsync(Page.Languages);
+            }
+        };
+    }
+
+    [RelayCommand]
+    private void DeleteLanguage()
+    {
+        var language = Languages.Current;
+        Dialog = new DialogViewModel
+        {
+            Kind = DialogKind.Danger,
+            Heading = Texts.Get("language.deleteTitle"),
+            Message = Texts.Format("language.deleteMessage", language.Name),
+            ConfirmText = Texts.Get("language.delete"),
+            OnConfirm = _ =>
+            {
+                Languages.Delete(language);
+                return Task.CompletedTask;
+            }
+        };
+    }
+
+    private async void Retranslate()
+    {
+        Open.Retranslate();
+        Done.Retranslate();
+        Today.Retranslate();
+        foreach (var project in Projects)
+            project.Retranslate();
+        foreach (var item in SearchResults)
+            item.Retranslate();
+        Draft.Retranslate();
+        Filter.Retranslate();
+        OnPropertyChanged(nameof(TodayTitle));
+        if (SearchSummary.Length > 0)
+            SearchSummary = SummaryOf(SearchResults.Count);
+        if (Page == Page.Report)
+            await Report.LoadAsync();
+    }
+
+    partial void OnPageChanged(Page value)
+    {
+        if (value != Page.Languages)
+            Languages.Close();
     }
 
     private async Task ShowPageAsync(Page page)
@@ -221,8 +292,10 @@ public partial class MainViewModel : ObservableObject
         SearchResults.Clear();
         foreach (var item in found)
             SearchResults.Add(new TaskViewModel(item, projects[item.ProjectId]));
-        SearchSummary = found.Count == 0 ? "Heç nə tapılmadı. Başqa söz yazın." : $"{found.Count} iş tapıldı";
+        SearchSummary = SummaryOf(found.Count);
     }
+
+    private static string SummaryOf(int count) => count == 0 ? Texts.Get("search.none") : Texts.Format("search.found", count);
 
     private static string SearchableText(TodoItem item) =>
         string.Join('\n', item.Steps.Select(s => s.Title).Prepend(item.Description).Prepend(item.Title));
@@ -231,8 +304,15 @@ public partial class MainViewModel : ObservableObject
     {
         Page.Today => ReloadTodayAsync(),
         Page.Report => Report.LoadAsync(),
+        Page.Languages => OpenLanguagesAsync(),
         _ => ReloadProjectAsync(SelectedProject)
     };
+
+    private Task OpenLanguagesAsync()
+    {
+        Languages.Open();
+        return Task.CompletedTask;
+    }
 
     private async Task ReloadTodayAsync()
     {

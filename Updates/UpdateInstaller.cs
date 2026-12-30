@@ -2,6 +2,7 @@ using System.Diagnostics;
 using System.IO;
 using System.Windows;
 using TodoApp.Data;
+using TodoApp.Languages;
 
 namespace TodoApp.Updates;
 
@@ -33,8 +34,8 @@ public static class UpdateInstaller
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or TimeoutException)
         {
             MessageBox.Show(
-                $"Yeni versiya yerinə qoyula bilmədi, köhnə versiya qalır. İşləriniz yerindədir.\n\nSəbəb: {ex.Message}",
-                "İşlərim", MessageBoxButton.OK, MessageBoxImage.Warning);
+                $"{Texts.Get("update.notReplaced")}\n\n{Texts.Format("error.reason", ex.Message)}",
+                Texts.Get("app.name"), MessageBoxButton.OK, MessageBoxImage.Warning);
         }
 
         if (File.Exists(target))
@@ -64,7 +65,7 @@ public static class UpdateInstaller
         {
             using var process = Process.GetProcessById(processId);
             if (!process.WaitForExit(30000))
-                throw new TimeoutException("Köhnə proqram bağlanmadı.");
+                throw new TimeoutException(Texts.Get("update.oldRunning"));
         }
         catch (ArgumentException)
         {

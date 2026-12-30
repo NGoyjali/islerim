@@ -95,9 +95,9 @@
                     <StackPanel x:Name="PART_Root" Width="168">
                         <DockPanel>
                             <Button x:Name="PART_PreviousButton" Style="{StaticResource CalendarNav}" FontFamily="{DynamicResource Icons}"
-                                    Content="&#xE76B;" AutomationProperties.Name="Əvvəlki ay" />
+                                    Content="&#xE76B;" AutomationProperties.Name="{DynamicResource T.calendar.previous}" />
                             <Button x:Name="PART_NextButton" DockPanel.Dock="Right" Style="{StaticResource CalendarNav}"
-                                    FontFamily="{DynamicResource Icons}" Content="&#xE76C;" AutomationProperties.Name="Növbəti ay" />
+                                    FontFamily="{DynamicResource Icons}" Content="&#xE76C;" AutomationProperties.Name="{DynamicResource T.calendar.next}" />
                             <Button x:Name="PART_HeaderButton" Style="{StaticResource CalendarNav}" FontWeight="SemiBold" FontSize="11" />
                         </DockPanel>
                         <Grid Height="148">

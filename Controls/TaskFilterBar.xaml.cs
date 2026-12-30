@@ -15,7 +15,7 @@ public partial class TaskFilterBar : UserControl
             if (e.OriginalSource is CalendarDayButton or CalendarItem)
                 ((UIElement)e.OriginalSource).ReleaseMouseCapture();
         };
-        DayPopup.Opened += (_, _) => DayCalendar.DisplayDate = DayCalendar.SelectedDate ?? DateTime.Today;
+        DayPopup.Opened += (_, _) => CalendarLanguage.Prepare(DayCalendar);
         DayCalendar.SelectedDatesChanged += (_, _) => DayPopup.IsOpen = false;
         AnyDayButton.Click += (_, _) => DayPopup.IsOpen = false;
         DayPopup.PreviewKeyDown += (_, e) =>

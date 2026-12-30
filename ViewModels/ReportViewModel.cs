@@ -1,23 +1,23 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using TodoApp.Data;
+using TodoApp.Languages;
 
 namespace TodoApp.ViewModels;
 
 public record ReportDay(string Label, string FullName, int Count, double BarHeight, bool IsToday)
 {
-    public string Hint => $"{FullName}: {Count} iş tamamlanıb";
+    public string Hint => Texts.Format("report.countHint", FullName, Count);
 }
 
 public record ReportProject(string Name, string Color, int Count, double Percent)
 {
-    public string Hint => $"{Name}: {Count} iş tamamlanıb";
+    public string Hint => Texts.Format("report.countHint", Name, Count);
 }
 
 public partial class ReportViewModel(TodoStore store, Func<int, ProjectViewModel?> findProject) : ObservableObject
 {
     private const double MaxBarHeight = 150;
-    private static readonly string[] ShortNames = ["Be", "Ça", "Ç", "Ca", "C", "Ş", "B"];
 
     private static DateTime ThisWeek => DateTime.Today.AddDays(-(((int)DateTime.Today.DayOfWeek + 6) % 7));
 
@@ -60,7 +60,7 @@ public partial class ReportViewModel(TodoStore store, Func<int, ProjectViewModel
         var highest = Math.Max(1, counts.Max());
         Days = counts
             .Select((count, d) => new ReportDay(
-                ShortNames[d], DueText.FullDay(week.AddDays(d)), count,
+                Texts.Culture.DateTimeFormat.AbbreviatedDayNames[(d + 1) % 7], DueText.FullDay(week.AddDays(d)), count,
                 count == 0 ? 0 : Math.Max(6, MaxBarHeight * count / highest), week.AddDays(d) == DateTime.Today))
             .ToList();
 
@@ -76,13 +76,14 @@ public partial class ReportViewModel(TodoStore store, Func<int, ProjectViewModel
             .Select(g => new ReportProject(g.Project!.Name, g.Project.Color, g.Count, 100d * g.Count / largest))
             .ToList();
 
+        OnPropertyChanged(nameof(Title));
         Total = current.Count;
         var difference = current.Count - previous;
         Comparison = difference switch
         {
-            0 => "Əvvəlki həftə ilə eynidir",
-            > 0 => $"Əvvəlki həftədən {difference} iş çox",
-            _ => $"Əvvəlki həftədən {-difference} iş az"
+            0 => Texts.Get("report.same"),
+            > 0 => Texts.Format("report.more", difference),
+            _ => Texts.Format("report.less", -difference)
         };
     }
 

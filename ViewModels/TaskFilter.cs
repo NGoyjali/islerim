@@ -1,5 +1,6 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using TodoApp.Languages;
 
 namespace TodoApp.ViewModels;
 
@@ -26,7 +27,7 @@ public partial class TaskFilter : ObservableObject
 
     public event Action? Changed;
 
-    public string DayLabel => Day is { } day ? DueText.Format(day, false) : "İstənilən gün";
+    public string DayLabel => Day is { } day ? DueText.Format(day, false) : Texts.Get("filter.anyDay");
     public bool IsTimeWrong => !string.IsNullOrWhiteSpace(Time) && ClockText.Parse(Time) == null;
 
     public bool IsActive =>
@@ -35,7 +36,7 @@ public partial class TaskFilter : ObservableObject
         || Day != null
         || ClockText.Parse(Time) != null;
 
-    public string Label => IsActive ? "Filtr işləyir" : "Filtr";
+    public string Label => IsActive ? Texts.Get("filter.active") : Texts.Get("filter.label");
 
     public bool Matches(TaskViewModel item)
     {
@@ -67,6 +68,12 @@ public partial class TaskFilter : ObservableObject
         Time = "";
         _isClearing = false;
         NotifyChanged();
+    }
+
+    public void Retranslate()
+    {
+        OnPropertyChanged(nameof(DayLabel));
+        OnPropertyChanged(nameof(Label));
     }
 
     partial void OnTitleChanged(string value) => NotifyChanged();

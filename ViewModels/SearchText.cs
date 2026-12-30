@@ -28,6 +28,7 @@ public static class SearchText
                 'ş' => 's',
                 'ç' => 'c',
                 'ğ' => 'g',
+                'ё' => 'е',
                 var letter => letter
             };
         }

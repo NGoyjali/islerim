@@ -6,7 +6,7 @@
     <WrapPanel>
         <ToggleButton x:Name="DueButton" Style="{StaticResource OptionToggle}" Margin="0,0,8,8"
                       IsChecked="{Binding IsOpen, ElementName=DuePopup, Mode=TwoWay}"
-                      AutomationProperties.Name="Son tarix" ToolTip="İş nə vaxta qədər bitməlidir">
+                      AutomationProperties.Name="{DynamicResource T.due.label}" ToolTip="{DynamicResource T.due.hint}">
             <StackPanel Orientation="Horizontal">
                 <TextBlock Text="&#xE787;" FontFamily="{StaticResource Icons}" FontSize="15" VerticalAlignment="Center" Margin="0,0,8,0" />
                 <TextBlock Text="{Binding DueLabel}" />
@@ -22,15 +22,15 @@
                             <ColumnDefinition Width="8" />
                             <ColumnDefinition />
                         </Grid.ColumnDefinitions>
-                        <Button x:Name="TodayButton" Style="{StaticResource SecondaryButton}" Content="Bu gün" Padding="8,6" />
-                        <Button x:Name="TomorrowButton" Grid.Column="2" Style="{StaticResource SecondaryButton}" Content="Sabah" Padding="8,6" />
+                        <Button x:Name="TodayButton" Style="{StaticResource SecondaryButton}" Content="{DynamicResource T.nav.today}" Padding="8,6" />
+                        <Button x:Name="TomorrowButton" Grid.Column="2" Style="{StaticResource SecondaryButton}" Content="{DynamicResource T.due.tomorrow}" Padding="8,6" />
                     </Grid>
                     <Viewbox Margin="0,10" Width="236">
                         <Calendar x:Name="DueCalendar" SelectedDate="{Binding DueDate, Mode=TwoWay}" FirstDayOfWeek="Monday" />
                     </Viewbox>
                     <DockPanel>
-                        <TextBlock Text="Saat" VerticalAlignment="Center" Margin="0,0,10,0" />
-                        <TextBox x:Name="TimeBox" Tag="məsələn, 14:35" MaxLength="5" AutomationProperties.Name="Saat"
+                        <TextBlock Text="{DynamicResource T.due.time}" VerticalAlignment="Center" Margin="0,0,10,0" />
+                        <TextBox x:Name="TimeBox" Tag="{DynamicResource T.due.timeExample}" MaxLength="5" AutomationProperties.Name="{DynamicResource T.due.time}"
                                  Text="{Binding DueTime, UpdateSourceTrigger=PropertyChanged}" />
                     </DockPanel>
                     <UniformGrid Columns="4" Margin="-3,8,-3,0">
@@ -43,14 +43,14 @@
                         <Button Style="{StaticResource SecondaryButton}" Content="18:00" Padding="2,5" Margin="3,0" FontWeight="Normal"
                                 Command="{Binding PickTimeCommand}" CommandParameter="18:00" />
                     </UniformGrid>
-                    <TextBlock Text="Saatı 14:35 kimi yazın." FontSize="12" Foreground="{DynamicResource DangerText}" Margin="0,6,0,0"
+                    <TextBlock Text="{DynamicResource T.due.timeWrong}" FontSize="12" Foreground="{DynamicResource DangerText}" Margin="0,6,0,0"
                                Visibility="{Binding IsTimeWrong, Converter={StaticResource Visible}}" />
-                    <TextBlock Text="Saatı özünüz yazın və ya hazır saatı seçin. Xatırlatma həmin vaxt gəlir, saat boş qalsa, 09:00-da." FontSize="12"
+                    <TextBlock Text="{DynamicResource T.due.timeHint}" FontSize="12"
                                Foreground="{DynamicResource Muted}" TextWrapping="Wrap" Margin="0,8,0,12" />
                     <DockPanel LastChildFill="False">
-                        <Button Style="{StaticResource SecondaryButton}" Content="Tarixi sil" Padding="12,6"
+                        <Button Style="{StaticResource SecondaryButton}" Content="{DynamicResource T.due.clear}" Padding="12,6"
                                 Command="{Binding ClearDueCommand}" IsEnabled="{Binding HasDue}" />
-                        <Button x:Name="DoneButton" DockPanel.Dock="Right" Style="{StaticResource PrimaryButton}" Content="Bağla" Padding="16,6" />
+                        <Button x:Name="DoneButton" DockPanel.Dock="Right" Style="{StaticResource PrimaryButton}" Content="{DynamicResource T.due.close}" Padding="16,6" />
                     </DockPanel>
                 </StackPanel>
             </Border>
@@ -58,7 +58,7 @@
 
         <ToggleButton x:Name="RecurrenceButton" Style="{StaticResource OptionToggle}" Margin="0,0,8,8"
                       IsChecked="{Binding IsOpen, ElementName=RecurrencePopup, Mode=TwoWay}"
-                      AutomationProperties.Name="Dövri iş" ToolTip="Tamamlayanda iş növbəti tarix üçün özü yenidən yaranır">
+                      AutomationProperties.Name="{DynamicResource T.recurrence.label}" ToolTip="{DynamicResource T.recurrence.hint}">
             <StackPanel Orientation="Horizontal">
                 <TextBlock Text="&#xE895;" FontFamily="{StaticResource Icons}" FontSize="15" VerticalAlignment="Center" Margin="0,0,8,0" />
                 <TextBlock Text="{Binding RecurrenceLabel}" />
@@ -68,10 +68,10 @@
                AllowsTransparency="True" PopupAnimation="Fade" VerticalOffset="4">
             <Border x:Name="RecurrencePanel" Style="{StaticResource PopupPanel}" Padding="8">
                 <StackPanel>
-                    <ListBox x:Name="RecurrenceList" ItemsSource="{x:Static vm:RecurrenceText.Choices}" SelectedValuePath="Value" DisplayMemberPath="Label"
-                             SelectedValue="{Binding Recurrence, Mode=TwoWay}" ItemContainerStyle="{StaticResource ChoiceItem}"
+                    <ListBox x:Name="RecurrenceList" ItemsSource="{x:Static vm:RecurrenceText.Choices}" SelectedValuePath="Value" DisplayMemberPath="Name"
+                             SelectedValue="{Binding Recurrence, Mode=TwoWay}" ItemContainerStyle="{StaticResource ChoiceItem}" ScrollViewer.HorizontalScrollBarVisibility="Disabled"
                              Background="Transparent" BorderThickness="0" Padding="0" Foreground="{DynamicResource Ink}" />
-                    <TextBlock Text="Son tarixə görə təkrarlanır. Tarix seçilməyibsə, bu gündən başlayır." FontSize="12"
+                    <TextBlock Text="{DynamicResource T.recurrence.note}" FontSize="12"
                                Foreground="{DynamicResource Muted}" TextWrapping="Wrap" Margin="12,6,12,6" />
                 </StackPanel>
             </Border>
@@ -79,7 +79,7 @@
 
         <ToggleButton x:Name="RepeatButton" Style="{StaticResource OptionToggle}" Margin="0,0,8,8"
                       IsChecked="{Binding IsOpen, ElementName=RepeatPopup, Mode=TwoWay}"
-                      AutomationProperties.Name="Təkrar xatırlat" ToolTip="İş tamamlanana qədər təkrar-təkrar xatırlatsın">
+                      AutomationProperties.Name="{DynamicResource T.repeat.label}" ToolTip="{DynamicResource T.repeat.hint}">
             <StackPanel Orientation="Horizontal">
                 <TextBlock Text="&#xE8EE;" FontFamily="{StaticResource Icons}" FontSize="15" VerticalAlignment="Center" Margin="0,0,8,0" />
                 <TextBlock Text="{Binding RepeatLabel}" />
@@ -89,28 +89,28 @@
                AllowsTransparency="True" PopupAnimation="Fade" VerticalOffset="4">
             <Border x:Name="RepeatPanel" Style="{StaticResource PopupPanel}">
                 <StackPanel>
-                    <TextBlock Text="Neçə dəqiqədən bir xatırladılsın?" FontWeight="SemiBold" TextWrapping="Wrap" />
+                    <TextBlock Text="{DynamicResource T.repeat.question}" FontWeight="SemiBold" TextWrapping="Wrap" />
                     <DockPanel Margin="0,10,0,0">
-                        <TextBlock Text="Hər" VerticalAlignment="Center" Margin="0,0,10,0" />
-                        <TextBlock DockPanel.Dock="Right" Text="dəqiqədən bir" VerticalAlignment="Center" Margin="10,0,0,0" />
-                        <TextBox x:Name="RepeatBox" Tag="15" MaxLength="5" AutomationProperties.Name="Dəqiqə"
+                        <TextBlock Text="{DynamicResource T.repeat.before}" VerticalAlignment="Center" Margin="0,0,10,0" />
+                        <TextBlock DockPanel.Dock="Right" Text="{DynamicResource T.repeat.after}" VerticalAlignment="Center" Margin="10,0,0,0" />
+                        <TextBox x:Name="RepeatBox" Tag="15" MaxLength="5" AutomationProperties.Name="{DynamicResource T.repeat.minute}"
                                  Text="{Binding RepeatText, UpdateSourceTrigger=PropertyChanged}" />
                     </DockPanel>
-                    <TextBlock Text="1 ilə 10080 (bir həftə) arasında rəqəm yazın." FontSize="12" Foreground="{DynamicResource DangerText}"
+                    <TextBlock Text="{DynamicResource T.repeat.wrong}" FontSize="12" Foreground="{DynamicResource DangerText}"
                                TextWrapping="Wrap" Margin="0,6,0,0" Visibility="{Binding IsRepeatWrong, Converter={StaticResource Visible}}" />
-                    <TextBlock Text="İşi tamamlayana qədər təkrarlanır. Son tarix seçilibsə, həmin vaxtdan başlayır." FontSize="12"
+                    <TextBlock Text="{DynamicResource T.repeat.note}" FontSize="12"
                                Foreground="{DynamicResource Muted}" TextWrapping="Wrap" Margin="0,8,0,12" />
                     <DockPanel LastChildFill="False">
-                        <Button Style="{StaticResource SecondaryButton}" Content="Təkrarı sil" Padding="12,6"
+                        <Button Style="{StaticResource SecondaryButton}" Content="{DynamicResource T.repeat.clear}" Padding="12,6"
                                 Command="{Binding ClearRepeatCommand}" IsEnabled="{Binding HasRepeat}" />
-                        <Button x:Name="RepeatDoneButton" DockPanel.Dock="Right" Style="{StaticResource PrimaryButton}" Content="Bağla" Padding="16,6" />
+                        <Button x:Name="RepeatDoneButton" DockPanel.Dock="Right" Style="{StaticResource PrimaryButton}" Content="{DynamicResource T.due.close}" Padding="16,6" />
                     </DockPanel>
                 </StackPanel>
             </Border>
         </Popup>
 
         <ToggleButton Style="{StaticResource OptionToggle}" IsChecked="{Binding IsImportant}" Margin="0,0,14,8"
-                      AutomationProperties.Name="Vacib iş" ToolTip="Vacib işlər siyahının yuxarısında durur">
+                      AutomationProperties.Name="{DynamicResource T.important.name}" ToolTip="{DynamicResource T.important.hint}">
             <StackPanel Orientation="Horizontal">
                 <TextBlock FontFamily="{StaticResource Icons}" FontSize="15" VerticalAlignment="Center" Margin="0,0,8,0">
                     <TextBlock.Style>
@@ -125,11 +125,11 @@
                         </Style>
                     </TextBlock.Style>
                 </TextBlock>
-                <TextBlock Text="Vacib" />
+                <TextBlock Text="{DynamicResource T.important.label}" />
             </StackPanel>
         </ToggleButton>
 
         <ListBox Style="{StaticResource Swatches}" ItemsSource="{x:Static data:Palette.TaskColors}" Margin="0,0,0,8"
-                 SelectedValue="{Binding Color, Mode=TwoWay}" AutomationProperties.Name="İşin rəngi" />
+                 SelectedValue="{Binding Color, Mode=TwoWay}" AutomationProperties.Name="{DynamicResource T.task.color}" />
     </WrapPanel>
 </UserControl>
