@@ -42,10 +42,10 @@ public partial class MainViewModel
     public async Task AddTaskAsync(ProjectViewModel project, TaskDraft draft)
     {
         var item = await _store.AddItemAsync(project.Id, draft.ToData());
-        if (ShowWeek)
-            await ReloadWeekAsync();
         project.OpenCount++;
         await RefreshTodayCountAsync();
+        if (ShowWeek)
+            await ReloadWeekAsync();
         if (Boards.Any(b => b.Items.Any(i => i.Id == item.Id)))
             return;
 

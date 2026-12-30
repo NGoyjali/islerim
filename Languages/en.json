@@ -1,7 +1,4 @@
 {
-  "week.empty": "No tasks",
-  "week.hint": "Drag a task to another day to change its date.",
-  "nav.week": "7-day plan",
   "app.name": "My Tasks",
   "nav.today": "Today",
   "nav.todayHint": "Today's and overdue tasks from all projects",
@@ -42,6 +39,9 @@
   "welcome.title": "No projects yet",
   "welcome.text": "Create a project first, then write your tasks in it.",
   "welcome.button": "Create the first project",
+  "week.empty": "No tasks",
+  "week.hint": "Drag a task to another day to change its date.",
+  "nav.week": "7-day plan",
   "today.new": "New task",
   "today.newHint": "Ctrl+Alt+N – works in any program",
   "today.empty": "Nothing for today. Tasks due today and overdue tasks appear here.",

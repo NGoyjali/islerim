@@ -1,7 +1,4 @@
 {
-  "week.empty": "İş yoxdur",
-  "week.hint": "Tarixi dəyişmək üçün işi başqa günə sürüşdürün.",
-  "nav.week": "7 günlük plan",
   "app.name": "İşlərim",
   "nav.today": "Bu gün",
   "nav.todayHint": "Bütün layihələrdən bu günün və gecikən işlər",
@@ -42,6 +39,9 @@
   "welcome.title": "Hələ layihə yoxdur",
   "welcome.text": "Əvvəlcə layihə yaradın, sonra içinə görüləcək işləri yazın.",
   "welcome.button": "İlk layihəni yarat",
+  "week.empty": "İş yoxdur",
+  "week.hint": "Tarixi dəyişmək üçün işi başqa günə sürüşdürün.",
+  "nav.week": "7 günlük plan",
   "today.new": "Yeni iş",
   "today.newHint": "Ctrl+Alt+N – istənilən proqramda işləyir",
   "today.empty": "Bu gün üçün iş yoxdur. Son tarixi bu gün olan və gecikən işlər burada görünür.",
