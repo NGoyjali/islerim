@@ -1,4 +1,5 @@
 using System.Text.Json.Nodes;
+using System.IO.Compression;
 using Microsoft.Data.Sqlite;
 using TodoApp.Data;
 
@@ -61,7 +62,45 @@ try
     if (snoozed.RemindAt != tomorrow || snoozed.DueAt != future)
         throw new Exception("Absolute snooze or deadline changed during restore");
 
-    Console.WriteLine("Backup reminder tests passed.");
+    var zipPath = Path.Combine(folder.FullName, "backup.zip");
+    await store.AddFileAsync(snoozed.Id, "şəkil.png", new byte[] { 1, 2 });
+    var second = await store.AddFileAsync(snoozed.Id, "şəkil.png", new byte[] { 3 });
+    await store.ExportAsync(zipPath);
+    File.Delete(FileStore.PathOf(second));
+    try
+    {
+        await store.ExportAsync(zipPath);
+        throw new Exception("Export ignored missing file");
+    }
+    catch (FileNotFoundException) { }
+    await store.DeleteProjectAsync(snoozed.ProjectId);
+    var archive = Backup.TryRead(zipPath) ?? throw new Exception("Cannot read ZIP");
+    if (await store.ImportAsync(archive) != 1 || await store.ImportAsync(archive) != 0)
+        throw new Exception("ZIP import count");
+    var imported = (await store.GetAllItemsAsync()).Single();
+    var files = imported.Files.OrderBy(f => f.Id).ToList();
+    if (files.Count != 2 || files.Any(f => f.Name != "şəkil.png")
+        || File.ReadAllBytes(FileStore.PathOf(files[0])) is not [1, 2]
+        || File.ReadAllBytes(FileStore.PathOf(files[1])) is not [3]
+        || imported.RemindAt != tomorrow)
+        throw new Exception("Attachment round trip");
+
+    await store.DeleteProjectAsync(imported.ProjectId);
+    using (var zip = ZipFile.Open(zipPath, ZipArchiveMode.Update))
+        zip.Entries.Last().Delete();
+    if (Backup.TryRead(zipPath) != null)
+        throw new Exception("Accepted incomplete ZIP");
+    try
+    {
+        await store.ImportAsync(archive);
+        throw new Exception("Archive changed after confirmation");
+    }
+    catch (InvalidDataException) { }
+    if ((await store.GetProjectsAsync()).Count != 0 ||
+        Directory.EnumerateFiles(Path.Combine(folder.FullName, "fayllar"), "*", SearchOption.AllDirectories).Any())
+        throw new Exception("Incomplete rollback");
+
+    Console.WriteLine("Backup tests passed.");
 }
 finally
 {

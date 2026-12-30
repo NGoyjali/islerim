@@ -30,7 +30,7 @@ Bildirişdə “10 dəqiqə sonra” düyməsinin yanındakı oxu seçərək xat
 
 Yeni versiya ilk dəfə açılanda siyahının nüsxəsi `%LOCALAPPDATA%\Islerim\ehtiyat` qovluğuna yazılır, son 5 nüsxə saxlanılır. Geri qayıtmaq üçün proqramı tam bağlayın, `islerim.db-wal` və `islerim.db-shm` fayllarını silin, nüsxəni `islerim.db` adı ilə üstünə köçürün.
 
-“Bu gün” səhifəsi bütün layihələrdən bu günün və gecikən işləri göstərir, “Həftəlik hesabat” isə tamamlananları. `Ctrl+Alt+N` istənilən proqramda yeni iş pəncərəsini açır. İşlərə qoşulan fayllar `%LOCALAPPDATA%\Islerim\fayllar` qovluğuna köçürülür, “Nüsxə saxla” faylına daxil olmur.
+“Bu gün” səhifəsi bütün layihələrdən bu günün və gecikən işləri göstərir, “Həftəlik hesabat” isə tamamlananları. `Ctrl+Alt+N` istənilən proqramda yeni iş pəncərəsini açır. İşlərə qoşulan fayllar `%LOCALAPPDATA%\Islerim\fayllar` qovluğuna köçürülür, “Nüsxə saxla” menyusundakı ZIP nüsxəsinə daxil edilir. JSON seçsəniz, yalnız işlər və layihələr saxlanılır. “Nüsxə aç” hər iki formatı oxuyur və yalnız siyahıda olmayan işləri əlavə edir. Əlavələrdə məxfi məlumat ola bilər, ZIP faylını etibarlı yerdə saxlayın.
 
 ## Yeni versiya yaymaq
 

@@ -21,8 +21,16 @@ public static class FileStore
     public static TaskFile Write(int itemId, string name, byte[] content)
     {
         var file = Create(itemId, name);
-        File.WriteAllBytes(PathOf(file), content);
-        return file;
+        try
+        {
+            File.WriteAllBytes(PathOf(file), content);
+            return file;
+        }
+        catch
+        {
+            Delete(file);
+            throw;
+        }
     }
 
     public static void Delete(TaskFile file) => DeleteFolder(Path.GetDirectoryName(PathOf(file))!);
