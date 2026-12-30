@@ -147,9 +147,10 @@ public class TodoStore
         return true;
     });
 
-    public Task SnoozeAsync(int id, TimeSpan delay)
+    public Task SnoozeAsync(int id, TimeSpan delay) => SnoozeUntilAsync(id, DateTime.Now + delay);
+
+    public Task SnoozeUntilAsync(int id, DateTime remindAt)
     {
-        var remindAt = DateTime.Now + delay;
         return RunAsync(db => db.Items
             .Where(i => i.Id == id && i.CompletedAt == null)
             .ExecuteUpdate(s => s.SetProperty(i => i.RemindAt, remindAt)));

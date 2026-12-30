@@ -313,7 +313,9 @@ public partial class MainViewModel
             await CompleteAsync(item);
     }
 
-    public Task SnoozeAsync(int id) => _store.SnoozeAsync(id, TimeSpan.FromMinutes(10));
+    public Task SnoozeAsync(int id, int minutes) => _store.SnoozeAsync(id, TimeSpan.FromMinutes(minutes));
+
+    public Task SnoozeUntilTomorrowAsync(int id) => _store.SnoozeUntilAsync(id, DateTime.Today.AddDays(1).AddHours(9));
 
     public async Task SaveOrderAsync()
     {

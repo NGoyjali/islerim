@@ -61,10 +61,25 @@ public partial class ReminderViewModel
     }
 
     [RelayCommand(AllowConcurrentExecutions = true)]
-    private async Task SnoozeAsync(ReminderRow row)
+    private Task SnoozeAsync(ReminderRow row) => SnoozeForAsync(row, 10);
+
+    [RelayCommand(AllowConcurrentExecutions = true)]
+    private Task SnoozeHalfHourAsync(ReminderRow row) => SnoozeForAsync(row, 30);
+
+    [RelayCommand(AllowConcurrentExecutions = true)]
+    private Task SnoozeHourAsync(ReminderRow row) => SnoozeForAsync(row, 60);
+
+    private Task SnoozeForAsync(ReminderRow row, int minutes)
     {
         Rows.Remove(row);
-        await _main.SnoozeAsync(row.Id);
+        return _main.SnoozeAsync(row.Id, minutes);
+    }
+
+    [RelayCommand(AllowConcurrentExecutions = true)]
+    private Task SnoozeTomorrowAsync(ReminderRow row)
+    {
+        Rows.Remove(row);
+        return _main.SnoozeUntilTomorrowAsync(row.Id);
     }
 
     [RelayCommand]
