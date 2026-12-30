@@ -1,4 +1,7 @@
 {
+  "week.empty": "No tasks",
+  "week.hint": "Drag a task to another day to change its date.",
+  "nav.week": "7-day plan",
   "app.name": "My Tasks",
   "nav.today": "Today",
   "nav.todayHint": "Today's and overdue tasks from all projects",

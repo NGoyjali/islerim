@@ -1,4 +1,7 @@
 {
+  "week.empty": "İş yoxdur",
+  "week.hint": "Tarixi dəyişmək üçün işi başqa günə sürüşdürün.",
+  "nav.week": "7 günlük plan",
   "app.name": "İşlərim",
   "nav.today": "Bu gün",
   "nav.todayHint": "Bütün layihələrdən bu günün və gecikən işlər",

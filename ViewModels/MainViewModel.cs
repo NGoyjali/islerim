@@ -10,6 +10,7 @@ public enum Page
 {
     Project,
     Today,
+    Week,
     Report,
     Languages
 }
@@ -51,7 +52,7 @@ public partial class MainViewModel : ObservableObject
     public partial bool IsLoaded { get; set; }
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(ShowProject), nameof(ShowToday), nameof(ShowReport), nameof(ShowLanguages), nameof(ShowWelcome), nameof(ShowsProjectNames))]
+    [NotifyPropertyChangedFor(nameof(ShowProject), nameof(ShowToday), nameof(ShowWeek), nameof(ShowReport), nameof(ShowLanguages), nameof(ShowWelcome), nameof(ShowsProjectNames))]
     public partial Page Page { get; private set; }
 
     [ObservableProperty]
@@ -68,7 +69,7 @@ public partial class MainViewModel : ObservableObject
     public partial string Search { get; set; } = "";
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(ShowProject), nameof(ShowToday), nameof(ShowReport), nameof(ShowLanguages), nameof(ShowWelcome), nameof(ShowsProjectNames))]
+    [NotifyPropertyChangedFor(nameof(ShowProject), nameof(ShowToday), nameof(ShowWeek), nameof(ShowReport), nameof(ShowLanguages), nameof(ShowWelcome), nameof(ShowsProjectNames))]
     public partial bool IsSearching { get; private set; }
 
     [ObservableProperty]
@@ -82,6 +83,7 @@ public partial class MainViewModel : ObservableObject
 
     public bool ShowProject => !IsSearching && Page == Page.Project && SelectedProject != null;
     public bool ShowToday => !IsSearching && Page == Page.Today;
+    public bool ShowWeek => !IsSearching && Page == Page.Week;
     public bool ShowReport => !IsSearching && Page == Page.Report;
     public bool ShowLanguages => !IsSearching && Page == Page.Languages;
     public bool ShowWelcome => IsLoaded && !IsSearching && Page == Page.Project && SelectedProject == null;
@@ -129,6 +131,8 @@ public partial class MainViewModel : ObservableObject
         var isChanged = count != TodayCount;
         TodayCount = count;
         OnPropertyChanged(nameof(TodayTitle));
+        if (ShowWeek && WeekDays.FirstOrDefault()?.Date != DateTime.Today)
+            await ReloadWeekAsync();
         if (isChanged && ShowToday && count != Today.Items.Count)
             await ReloadPageAsync();
     }
@@ -190,6 +194,7 @@ public partial class MainViewModel : ObservableObject
         Open.Retranslate();
         Done.Retranslate();
         Today.Retranslate();
+        WeekDays = WeekDays.Select(day => day with { }).ToList();
         foreach (var project in Projects)
             project.Retranslate();
         foreach (var item in SearchResults)
@@ -303,6 +308,7 @@ public partial class MainViewModel : ObservableObject
     private Task ReloadPageAsync() => Page switch
     {
         Page.Today => ReloadTodayAsync(),
+        Page.Week => ReloadWeekAsync(),
         Page.Report => Report.LoadAsync(),
         Page.Languages => OpenLanguagesAsync(),
         _ => ReloadProjectAsync(SelectedProject)
