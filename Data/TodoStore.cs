@@ -222,7 +222,8 @@ public class TodoStore
                 .Select(i => new BackupItem(i.Title, i.Description, i.Color, i.IsImportant, i.SortOrder,
                     i.CreatedAt, i.CompletedAt, i.DueAt, i.DueHasTime, i.RepeatMinutes,
                     i.Recurrence, i.RecurrenceDay,
-                    i.Steps.OrderBy(s => s.SortOrder).Select(s => new BackupStep(s.Title, s.IsDone)).ToList()))
+                    i.Steps.OrderBy(s => s.SortOrder).Select(s => new BackupStep(s.Title, s.IsDone)).ToList(),
+                    i.RemindAt))
                 .ToList()))
             .ToList();
         Backup.Create(projects).Save(path);
@@ -271,6 +272,8 @@ public class TodoStore
                 };
                 item.SetReminder(entry.DueAt, entry.DueHasTime,
                     entry.RepeatMinutes is >= 1 and <= TodoItem.MaxRepeatMinutes ? entry.RepeatMinutes : null);
+                if (entry.RemindAt is { } remindAt)
+                    item.RemindAt = remindAt;
                 project.Items.Add(item);
                 added++;
             }

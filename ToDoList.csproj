@@ -29,6 +29,7 @@
 
   <ItemGroup>
     <AssemblyMetadata Include="UpdateRepository" Value="$(UpdateRepository)" />
+    <Compile Remove="Tests/**/*.cs" />
     <Resource Include="app.ico" />
     <EmbeddedResource Include="Languages\*.json" WithCulture="false" LogicalName="Languages.%(Filename)%(Extension)" />
     <Using Remove="System.Windows.Forms" />
